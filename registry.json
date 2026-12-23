@@ -1,0 +1,41 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "node-background-worker",
+  "homepage": "https://github.com/primitivesystemsdev/node-background-worker",
+  "items": [
+    {
+      "name": "first-export",
+      "type": "registry:item",
+      "title": "First Node.js background worker",
+      "description": "Run a local SQLite worker for a 100,000-row CSV. Reserve a new first-export/ directory before installing. No service or app dependency.",
+      "files": [
+        {
+          "path": "first-export/.gitignore",
+          "type": "registry:file",
+          "target": "~/first-export/.gitignore"
+        },
+        {
+          "path": "first-export/LICENSE",
+          "type": "registry:file",
+          "target": "~/first-export/LICENSE"
+        },
+        {
+          "path": "first-export/worker.mjs",
+          "type": "registry:file",
+          "target": "~/first-export/worker.mjs"
+        },
+        {
+          "path": "first-export/worker.test.mjs",
+          "type": "registry:file",
+          "target": "~/first-export/worker.check.mjs"
+        },
+        {
+          "path": "first-export/demo.mjs",
+          "type": "registry:file",
+          "target": "~/first-export/demo.mjs"
+        }
+      ],
+      "docs": "Use Node 24.20+ on 24.x. From the app root, run node first-export/demo.mjs to check a saved CSV. To split the steps across terminals, use --request-only first and --finish later. Run node --test first-export/worker.check.mjs for the offline tests. Keep first-export/first-export.sqlite private."
+    }
+  ]
+}
