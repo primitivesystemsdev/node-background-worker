@@ -105,6 +105,26 @@
         "panel": "dedicated"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Worker: Test the invoice example",
+      "detail": "Confirm invoice-worker/report.mts and check its sample in a fresh queue.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "check-function.mjs",
+        "--invoice"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
     }
   ]
 }
