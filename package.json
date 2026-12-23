@@ -2,7 +2,7 @@
   "name": "node-background-worker",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.20.0 <25" },
+  "engines": { "node": ">=24.24.0 <25" },
   "scripts": {
     "csv:request": "cd first-export && node demo.mjs --request-only",
     "csv:status": "cd first-export && node worker.mjs status demo-november",
