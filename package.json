@@ -7,6 +7,6 @@
     "csv:request": "cd first-export && node demo.mjs --request-only",
     "csv:status": "cd first-export && node worker.mjs status demo-november",
     "csv:finish": "cd first-export && node demo.mjs --finish",
-    "test": "node --test first-export/worker.test.mjs"
+    "test": "node --test first-export/worker.test.mjs first-export/demo.test.mjs inventory/stock.test.mjs"
   }
 }

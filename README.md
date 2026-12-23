@@ -44,6 +44,27 @@ node --test first-export/worker.test.mjs
 
 To change the calculation, start with `buildExport`. Use a fresh ID after editing. [Try a two-row export](first-export/README.md#change-the-calculation) to see every row.
 
+## Resume an inventory export
+
+From a private checkout, generate a separate worker with npm. Start at the root with no `inventory/first-job/` directory.
+
+```sh
+cd inventory &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --init --from ./stock.mjs#restock
+```
+
+Review [stock.mjs](inventory/stock.mjs), the generated worker and `first-job/job.json`. Run `node stock.mjs request shelf-1 < sample.json`. Once it prints `pending`, close the terminal. From the root in a new terminal, run
+
+```sh
+cd inventory &&
+node first-job/worker.mjs work-next --id shelf-1 &&
+node stock.mjs save shelf-1 order.csv
+```
+
+The [sample](inventory/sample.json) is 12 bolts short. Look for `BOLT-8,5,3,15` in `order.csv` (three packs of five). Repeat `work-next --id shelf-1` to recover the order. Choose a fresh filename for each copy. The worker hashes JSON and `save` hashes the CSV.
+
+Supply your own non-sensitive test counts from outside the checkout. Match the sample, with 1–2,000 rows within 256 KiB. Use unique SKUs matching `[A-Z][A-Z0-9_-]{0,31}` and whole counts from 0 to 1,000,000. Pack sizes must be positive. SQLite keeps the input. Use a new ID if any bytes change. Run `npm test` at the root to check the worker and inventory calculation offline.
+
 ## Test your own function without draining the queue
 
 Open this project root in VS Code. Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/sample.json) into those paths. If you don't already have `first-job/`, create it from the project root with npm.
