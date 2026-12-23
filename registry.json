@@ -36,6 +36,23 @@
         }
       ],
       "docs": "Use Node 24.20+ on 24.x. From the app root, run node first-export/demo.mjs to check a saved CSV. To split the steps across terminals, use --request-only first and --finish later. Run node --test first-export/worker.check.mjs for the offline tests. Keep first-export/first-export.sqlite private."
+    },
+    {
+      "name": "first-export-nx",
+      "type": "registry:item",
+      "title": "SQLite background worker for Nx Console",
+      "description": "Save, finish and inspect a CSV export with uncached Nx targets. Use an Nx workspace with a free first-export project name and directory.",
+      "registryDependencies": [
+        "primitivesystemsdev/node-background-worker/first-export#186cd37fdf892ecee94bae0e5cdef62b880b323b"
+      ],
+      "files": [
+        {
+          "path": "nx/first-export.json",
+          "type": "registry:file",
+          "target": "~/first-export/project.json"
+        }
+      ],
+      "docs": "Use Node 24.20+ on 24.x in an existing Nx workspace. In Nx Console, run first-export:csv-request, then first-export:csv-finish, then first-export:csv-status. Run each locally on the same machine. The targets bypass the task cache because the receipt lives in SQLite."
     }
   ]
 }

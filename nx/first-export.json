@@ -1,0 +1,50 @@
+{
+  "$schema": "../node_modules/nx/schemas/project-schema.json",
+  "name": "first-export",
+  "targets": {
+    "csv-request": {
+      "metadata": { "description": "Save the November demo request or find its existing receipt." },
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "cwd": "first-export",
+        "command": "node demo.mjs --request-only",
+        "forwardAllArgs": false
+      }
+    },
+    "csv-finish": {
+      "metadata": { "description": "Finish the saved request and verify the CSV. A missing request fails." },
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "cwd": "first-export",
+        "command": "node demo.mjs --finish",
+        "forwardAllArgs": false
+      }
+    },
+    "csv-status": {
+      "metadata": { "description": "Read the November demo receipt from SQLite without starting any work." },
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "cwd": "first-export",
+        "command": "node worker.mjs status demo-november",
+        "forwardAllArgs": false
+      }
+    },
+    "csv-demo": {
+      "metadata": { "description": "Run or replay the local export and check the saved CSV bytes." },
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "cwd": "first-export",
+        "command": "node demo.mjs",
+        "forwardAllArgs": false
+      }
+    }
+  }
+}

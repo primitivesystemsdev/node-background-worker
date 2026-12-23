@@ -42,6 +42,8 @@ To change the calculation, start with `buildExport`. Use a fresh ID after editin
 
 ## Add the worker to an existing app with shadcn
 
+Using Nx? [Install the worker with four Nx Console targets](nx/README.md) to check a live SQLite receipt across restarts. Choose one installation path.
+
 Start in a **separate** npm app with no `first-export` entry in its root. This path was tested with Node 24.20.0, npm 11, Git and a `tsconfig.json` or `jsconfig.json`. Review the [registry item](registry.json), [worker](first-export/worker.mjs) and [demo](first-export/demo.mjs). In Bash or Zsh, run
 
 ```sh
