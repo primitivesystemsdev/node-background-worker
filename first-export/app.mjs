@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { hash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
 const execute = promisify(execFile);
@@ -16,6 +17,11 @@ async function worker(args) {
   }
   if (existsSync("first-export.sqlite")) {
     throw Error("Found first-export.sqlite in the app root. Check both queues before continuing.");
+  }
+  // Only request creates the database. A new installation can wait for it.
+  if (args[0] === "work-next" && !existsSync(resolve(cwd, "first-export.sqlite"))) {
+    if (!existsSync(resolve(cwd, "worker.mjs"))) throw Error("Missing first-export/worker.mjs.");
+    return '{"status":"idle"}\n';
   }
   try {
     const { stdout } = await execute(process.execPath, ["worker.mjs", ...args], {
@@ -62,17 +68,45 @@ export async function csvResponse(id) {
   return new Response(csv, { headers });
 }
 
+// One local pickup at a time. Stop between calls so an active one keeps its deadline.
+async function serve() {
+  const stop = new AbortController();
+  for (const name of ["SIGTERM", "SIGINT"]) process.on(name, () => stop.abort());
+  process.stdout.on("error", () => stop.abort());
+
+  let delay = 1_000;
+  while (!stop.signal.aborted) {
+    const output = await worker(["work-next"]);
+    const { status } = JSON.parse(output);
+    if (status === "succeeded") {
+      process.stdout.write(output);
+      delay = 1_000;
+      continue;
+    }
+    if (status !== "idle") throw Error("Unexpected pickup response. Check the saved status.");
+    if (delay === 1_000) process.stdout.write(output); // Only announce the transition to idle.
+    try {
+      await sleep(delay, undefined, { signal: stop.signal });
+    } catch (error) {
+      if (!stop.signal.aborted) throw error;
+    }
+    delay = Math.min(8_000, delay * 2);
+  }
+}
+
 if (import.meta.main) {
   process.stdout.on("error", () => {
     console.error("Output interrupted. Check the saved status with the same ID.");
     process.exitCode = 1;
   });
   const args = process.argv.slice(2);
-  if (!["request", "status", "work", "csv"].includes(args[0])) {
-    console.error("Use request ID YYYY-MM, status ID, work ID or csv ID.");
+  const loop = args.length === 1 && args[0] === "serve";
+  if (!loop && !["request", "status", "work", "csv"].includes(args[0])) {
+    console.error("Use request ID YYYY-MM, status ID, work ID, serve or csv ID.");
     process.exitCode = 2;
   } else {
-    worker(args).then(stdout => process.stdout.write(stdout)).catch(error => {
+    const task = loop ? serve() : worker(args).then(stdout => process.stdout.write(stdout));
+    task.catch(error => {
       console.error(error.message);
       process.exitCode = 1;
     });
