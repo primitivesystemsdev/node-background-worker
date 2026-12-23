@@ -4,7 +4,7 @@ Save a CSV request, close the terminal and finish the export from another proces
 
 ## Add to an existing workspace
 
-Use a trusted npm workspace with Nx installed locally. Tested with Nx 24.1.1, Node 24.20.0, npm 11, Git and a root `tsconfig.json`. Review the [registry](../registry.json) and [pinned worker files](https://github.com/primitivesystemsdev/node-background-worker/tree/186cd37fdf892ecee94bae0e5cdef62b880b323b/first-export) first.
+Use Node 24.24+ on 24.x, npm 11 and Git. Start in a trusted workspace with Nx installed locally and a root `tsconfig.json`. The example was tested with Nx 24.1.1. Review the [registry](../registry.json) and [pinned worker files](https://github.com/primitivesystemsdev/node-background-worker/tree/186cd37fdf892ecee94bae0e5cdef62b880b323b/first-export) first.
 
 Run from the workspace root in Bash or Zsh. The checks stop if either the project name or directory is taken.
 

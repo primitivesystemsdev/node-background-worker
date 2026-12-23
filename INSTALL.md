@@ -4,7 +4,7 @@ Run a SQLite export before creating your own GitHub repository. The local worker
 
 Without Git or Node on your computer, [run the demo in a browser](#in-a-browser).
 
-Use Git 2.49+, Node 24.20+ on 24.x and npm 11. Review the [pinned scripts and worker](https://github.com/primitivesystemsdev/node-background-worker/tree/dc4caee833512c65c8f53d81337653e4f43b0892/first-export). Start in a private directory in Bash or Zsh. Keep the `mkdir` check so an existing folder stops setup.
+Use Git 2.49+, Node 24.24+ on 24.x and npm 11. Review the [pinned scripts and worker](https://github.com/primitivesystemsdev/node-background-worker/tree/dc4caee833512c65c8f53d81337653e4f43b0892/first-export). Start in a private directory in Bash or Zsh. Keep the `mkdir` check so an existing folder stops setup.
 
 ```sh
 mkdir -m 700 csv-worker &&
@@ -31,7 +31,7 @@ Review the [pinned dev container](https://github.com/primitivesystemsdev/node-ba
 
 On the [template](https://github.com/primitivesystemsdev/node-background-worker), choose **Use this template → Open in a codespace**. GitHub copies the current files, so check for changes before running them. You don’t need to create a repository or install packages.
 
-In the terminal, start at the root (the folder containing `first-export/`). Check `node --version` for Node 24.20+ on 24.x. Save one synthetic request.
+In the terminal, start at the root (the folder containing `first-export/`). Check `node --version` for Node 24.24+ on 24.x. Save one synthetic request.
 
 ```sh
 node first-export/demo.mjs --request-only

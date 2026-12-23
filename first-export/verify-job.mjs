@@ -1,4 +1,4 @@
-// Node 24, after installing the SDK. Calls the job in this process with an
+// Node 24.24+ on 24.x, after installing the SDK. Calls the job in this process with an
 // in-memory artifact sink. Nothing is submitted, uploaded or deployed, so this
 // does not test hosted behavior.
 import test from "node:test";

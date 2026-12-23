@@ -8,29 +8,29 @@ The CSV example runs locally with Node.js and SQLite. You don't need a queue ser
 
 **No local Node or Git?** [Run one CSV export in a browser terminal](INSTALL.md#in-a-browser) with GitHub Codespaces. Check your allowance before starting.
 
-To work locally, choose **Use this template → Create a new repository** or clone the project. Use Node 24.20+ on 24.x for this template and the optional SDK walkthrough. The [dev container](.devcontainer/devcontainer.json) for VS Code and Codespaces starts no worker.
+Choose **Use this template → Create a new repository** and clone your copy. Open a terminal in the folder containing `first-export/`. Use Node 24.24+ on 24.x for this template and the optional SDK walkthrough. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed. The [dev container](.devcontainer/devcontainer.json) starts no worker.
 
-For an editable TypeScript example, [try the invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.3+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/62689c1b7e085c18b6865fe89cb8e45547acc044/docs/first-worker.md#start-without-a-function).
-
-[Try the npm demo in a pinned checkout](INSTALL.md) before creating a repository. If you already have this template, run `npm run csv:request` in the root. In a new terminal, run `npm run csv:status` and `npm run csv:finish` from the same root. Those scripts use the demo ID `demo-november`.
-
-To choose your own ID, start at the project root and save a request for November.
+Save a request for November. Use your own ID in place of `november` if you like.
 
 ```sh
-cd first-export
-node worker.mjs request november 2026-11
+node first-export/app.mjs request november 2026-11
 ```
 
-You should see `pending`. Close that terminal. In a new terminal, start from the same project root.
+Once you see `pending`, close the terminal. Open a new one at the same repository root.
 
 ```sh
-cd first-export
-node worker.mjs work-next
-node worker.mjs status november
-node worker.mjs work-next
+node first-export/app.mjs status november &&
+node first-export/app.mjs work november &&
+node first-export/app.mjs work november
 ```
 
-On a fresh project the first worker saves 100,000 rows. The status includes the byte count (2,377,880) and SHA-256. The second worker prints `{"status":"idle"}`.
+The first `work` saves 100,000 rows. The second returns the same receipt with `succeeded`, 2,377,880 bytes and the same SHA-256. Both commands leave older requests alone. Keep `first-export/first-export.sqlite` private.
+
+When every pending request is ready to run, [pick up the oldest one](first-export/README.md#find-a-request-after-the-app-stops) without knowing its ID.
+
+**Prefer npm?** [Try the demo in a pinned checkout](INSTALL.md) or run `npm run csv:request` in your copy. In a new terminal at the same root, run `npm run csv:status` and `npm run csv:finish`. These scripts use the demo ID `demo-november`.
+
+For an editable TypeScript example, [try the invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.15.1+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/docs/first-worker.md#start-without-a-function).
 
 **Using VS Code?** Choose **Tasks: Run Task** and select **Worker: Run November and check replay**. This runs the named request twice and shows the saved result on the second run. Choose **Worker: Run offline tests** to exercise two workers racing to finish the same request.
 
@@ -105,7 +105,7 @@ From a private checkout, generate a separate worker with npm. Start at the root 
 
 ```sh
 cd inventory &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./stock.mjs#restock
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./stock.mjs#restock
 ```
 
 Review [stock.mjs](inventory/stock.mjs), the generated worker and `first-job/job.json`. Run `node stock.mjs request shelf-1 < sample.json`. Once it prints `pending`, close the terminal. From the root in a new terminal, run
@@ -169,12 +169,12 @@ are rejected.
 
 ## Test your own function without draining the queue
 
-Start at the template root in a terminal or VS Code with Node 24.20+ on 24.x and npm 11. Use trusted code without logging or side effects. Review the entry, its dependencies and `job.json`. Check the displayed export and SHA-256 before typing `yes` to run with your permissions.
+Start at the template root in a terminal or VS Code with Node 24.24+ on 24.x and npm 11. Use trusted code without logging or side effects. Review the entry, its dependencies and `job.json`. Check the displayed export and SHA-256 before typing `yes` to run with your permissions.
 
 **Try a TypeScript example.** npm downloads the CLI on first use. It creates `invoice-worker/` without running the report. If the folder already exists, setup stops without changing it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example
 ```
 
 Inspect `invoice-worker/report.mts`, `invoice-worker/sample.json` and `invoice-worker/first-job/job.json`. The CLI prints `cd invoice-worker` to save a request on disk. For a temporary check, stay at the template root. Choose **Tasks: Run Task → Worker: Test the invoice example** or run
@@ -188,20 +188,20 @@ After you confirm, expect a receipt and `{"count":3,"total":250}` for three amou
 **Use your function.** Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/sample.json) into those paths. If you don't already have `first-job/`, create it from the project root with npm.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport
 ```
 
 Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Expect `"p95Ms":260` from the latency report.
 
-The checker accepts unmodified runners from 0.2.0, 0.2.1, 0.6.0, 0.6.1 and 0.7.0. It uses a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/62689c1b7e085c18b6865fe89cb8e45547acc044/examples/first-job.md) to keep the result on disk.
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts the unmodified pair from 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0 or 0.8.1. It uses a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/62689c1b7e085c18b6865fe89cb8e45547acc044/examples/first-job.md) to keep the result on disk.
 
-Keep existing queues with their original files on Node 24. To inspect a queue created with 0.2.1, 0.6.0, 0.6.1 or 0.7.0, run `node first-job/worker.mjs pending` in the directory that contains `first-job/` (`invoice-worker/` for the invoice example). If the oldest request keeps failing, `node first-job/worker.mjs work-next --id report-2` runs just the chosen request. Replace `report-2` with an ID you reviewed. The earlier request stays pending.
+Keep the original files for existing queues. Run them with Node 24.24+ on 24.x. To inspect a queue created with 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0 or 0.8.1, run `node first-job/worker.mjs pending` in the directory that contains `first-job/` (`invoice-worker/` for the invoice example). If the oldest request keeps failing, `node first-job/worker.mjs work-next --id report-2` runs just the chosen request. Replace `report-2` with an ID you reviewed. The earlier request stays pending.
 
 ## Add the worker to an existing app with shadcn
 
 Using Nx? [Install the worker with four Nx Console targets](nx/README.md) to check a live SQLite receipt across restarts. Choose one installation path.
 
-Start in a **separate** npm app with no `first-export` directory or `first-export.sqlite` in its root. This path was tested with Node 24.20.0, npm 11, Git and a `tsconfig.json` or `jsconfig.json`. Review the [registry item](registry.json), [worker](first-export/worker.mjs) and [demo](first-export/demo.mjs). In Bash or Zsh, run
+Start in a **separate** npm app with no `first-export` directory or `first-export.sqlite` in its root. Use Node 24.24+ on 24.x, npm 11, Git and a `tsconfig.json` or `jsconfig.json`. Review the [registry item](registry.json), [worker](first-export/worker.mjs) and [demo](first-export/demo.mjs). In Bash or Zsh, run
 
 ```sh
 test ! -e first-export.sqlite &&
@@ -244,4 +244,4 @@ If the work needs to run on another machine, compare the [optional TypeScript jo
 
 ## Source and license
 
-This template comes from [Primitive Systems](https://primitivesystems.dev/). The worker is also available as [@primitivesystemsdev/first-worker 0.7.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.7.0). The [MIT license](LICENSE) covers the example code, starter files and documentation in this repository. Branding, trademarks, the CLI and the hosted service are excluded.
+This template comes from [Primitive Systems](https://primitivesystems.dev/). The worker is also available as [@primitivesystemsdev/first-worker 0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). The [MIT license](LICENSE) covers the example code, starter files and documentation in this repository. Branding, trademarks, the CLI and the hosted service are excluded.

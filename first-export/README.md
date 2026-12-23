@@ -2,9 +2,11 @@
 
 An export request should survive the process that received it. Here the request and the finished CSV live in the same SQLite row. You can stop between commands, switch terminals and keep going from the same directory.
 
-Use Node 24.20+ on the 24.x line in a private local directory. The worker uses synthetic data. The SQLite worker runs locally with no external packages, credentials or network access.
+Use Node 24.24+ on the 24.x line in a private local directory. The worker uses synthetic data. The SQLite worker runs locally with no external packages, credentials or network access.
 
 ## Request a report and close the terminal
+
+Run `worker.mjs` from the directory containing it. In a copy of the template, this is `first-export/`. Running it from the repository root can create a second SQLite file.
 
 ```sh
 node --test worker.test.mjs
@@ -70,7 +72,7 @@ For a web app, authenticate the caller, save ownership with the request and veri
 
 ## Add the worker to a Turborepo
 
-Run these commands from the root of a trusted npm monorepo with Turbo installed locally, an existing `apps/` directory and `apps/*` in its workspaces. Tested with Node 24.20.0, npm 11, `turbo` and `@turbo/gen` 2.11.17. Without a local copy of `@turbo/gen`, Turbo can download the matching version through npm.
+Run these commands from the root of a trusted npm monorepo with Turbo installed locally, an existing `apps/` directory and `apps/*` in its workspaces. Use Node 24.24+ on 24.x, npm 11, `turbo` and `@turbo/gen` 2.11.17. Without a local copy of `@turbo/gen`, Turbo can download the matching version through npm.
 
 The [workspace generator](https://turborepo.dev/docs/reference/generate#workspace) downloads the GitHub archive and copies `first-export/` into `apps/csv-worker`. Review the [scripts](package.json), [tasks](turbo.json) and [demo](demo.mjs) before running them. Replace `main` in the URL with a reviewed full commit SHA to pin the source.
 

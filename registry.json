@@ -40,7 +40,7 @@
           "target": "~/first-export/app.mjs"
         }
       ],
-      "docs": "From the app root on Node 24.20+ (24.x), try node first-export/demo.mjs. For your own ID, run node first-export/app.mjs request report-1 2026-11. In another terminal run node first-export/app.mjs work report-1 and then node first-export/app.mjs status report-1. Use app.mjs here. Running worker.mjs directly from the root can create a separate, unignored database. Keep first-export/first-export.sqlite private."
+      "docs": "From the app root on Node 24.24+ (24.x), try node first-export/demo.mjs. For your own ID, run node first-export/app.mjs request report-1 2026-11. In another terminal run node first-export/app.mjs work report-1 and then node first-export/app.mjs status report-1. Use app.mjs here. Running worker.mjs directly from the root can create a separate, unignored database. Keep first-export/first-export.sqlite private."
     },
     {
       "name": "first-export-nx",
@@ -57,7 +57,7 @@
           "target": "~/first-export/project.json"
         }
       ],
-      "docs": "Use Node 24.20+ on 24.x in an existing Nx workspace. In Nx Console, run first-export:csv-request, then first-export:csv-finish, then first-export:csv-status. Run each locally on the same machine. The targets bypass the task cache because the receipt lives in SQLite."
+      "docs": "Use Node 24.24+ on 24.x in an existing Nx workspace. In Nx Console, run first-export:csv-request, then first-export:csv-finish, then first-export:csv-status. Run each locally on the same machine. The targets bypass the task cache because the receipt lives in SQLite."
     }
   ]
 }
