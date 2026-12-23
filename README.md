@@ -72,12 +72,28 @@ export function readExport({ id }) {
 }
 ```
 
-Try `{ id: "weekly", month: "2026-11" }`. A read returns 202 and the pending
-receipt. Stop the app and run `node first-export/app.mjs work weekly` from
-the same root. After restart, the same read returns a CSV attachment after
-checking its byte count and SHA-256. A missing request or a mismatch throws.
+Try `{ id: "weekly", month: "2026-11" }`. Before pickup, `readExport` returns
+202. From the same app root in another terminal, start one foreground worker.
+
+```sh
+node first-export/app.mjs serve
+```
+
+Leave it running alongside the app. It waits for the first request, finishes
+the oldest pending export first and prints its receipt. When idle it checks
+again after 1 to 8 seconds. It processes **all pending IDs** in this queue.
+To finish just `weekly` instead, run `node first-export/app.mjs work weekly`.
+
+Restart the app and read the same ID. The response is a CSV attachment after
+the byte count and SHA-256 match. A missing request or a mismatch throws.
 Reading never submits or runs a job. The helper buffers the whole CSV and
 limits worker output to 4 MiB.
+
+On one host, supervise the app and worker separately with the same working
+directory and persistent disk. Send SIGTERM to the worker loop to stop new
+pickups. A running pickup keeps its 15-second limit. If the worker exits
+with an error, check `node first-export/app.mjs status weekly` for your ID
+and investigate before restarting. Saved results survive a restart.
 
 ## Resume an inventory export
 
@@ -200,7 +216,7 @@ npx --ignore-scripts --yes shadcn@4.24.1 registry validate
 
 ## Before using this in an app
 
-Each `work-next` runs once. Your app needs a way to start it again. Keep the same working directory on persistent local disk. The database holds the whole CSV and the worker builds it in memory. Two processes may compute the same export. Only one saves it. Sending email or charging a card would need separate duplicate protection.
+Each `work-next` runs once. [Run the worker alongside your app](#return-the-csv-from-a-node-app) for continuous pickup. Keep the same working directory on persistent local disk. The database holds the whole CSV and the worker builds it in memory. Two processes may compute the same export. Only one saves it. Sending email or charging a card would need separate duplicate protection.
 
 This is a single-user example with synthetic data. Keep the SQLite files and CSVs private. For a web app, start with the [Express route](https://github.com/primitivesystemsdev/examples/tree/main/examples/express-export) or [Next.js example](https://github.com/primitivesystemsdev/nextjs-background-jobs) to see where ownership checks belong.
 

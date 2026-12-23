@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
+import { once } from "node:events";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 
@@ -55,7 +57,7 @@ test("an existing root database blocks pickup and new requests", t => {
   const created = run("first-export/worker.mjs", "request", "older", "2026-10");
   assert.equal(created.status, 0, created.stderr);
   const before = readFileSync(join(root, "first-export.sqlite"));
-  for (const args of [["work", "older"], ["request", "new", "2026-11"]]) {
+  for (const args of [["serve"], ["work", "older"], ["request", "new", "2026-11"]]) {
     const result = run("first-export/app.mjs", ...args);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /app root/);
@@ -102,4 +104,61 @@ test("a restarted app serves a saved CSV only after the worker finishes", t => {
   assert.equal(changed.status, 1);
   assert.match(changed.stderr, /CSV does not match/);
   assert.equal(changed.stdout, "");
+});
+
+test("serve reports a missing worker before the first request", t => {
+  const { root, run } = install(t);
+  rmSync(join(root, "first-export", "worker.mjs"));
+  const result = run("first-export/app.mjs", "serve");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /Missing first-export\/worker/);
+});
+
+test("serve waits for the first request and resumes in insertion order", { skip: process.platform === "win32" }, async t => {
+  const { root, run } = install(t);
+  const app = (...args) => run("first-export/app.mjs", ...args);
+  const idle = { status: "idle" };
+
+  async function session(check) {
+    const service = spawn(process.execPath, ["first-export/app.mjs", "serve"], {
+      cwd: root, env: {}, timeout: 30_000, killSignal: "SIGKILL",
+    });
+    const closed = once(service, "close");
+    const lines = createInterface({ input: service.stdout })[Symbol.asyncIterator]();
+    const next = async () => {
+      const line = await lines.next();
+      assert.ok(!line.done, "worker exited before its next receipt");
+      return JSON.parse(line.value);
+    };
+    try {
+      await check(next);
+    } finally {
+      service.kill("SIGTERM");
+      await closed;
+    }
+    assert.equal(service.exitCode, 0);
+  }
+
+  assert.equal(app("serve", "extra").status, 2);
+  await session(async next => {
+    assert.deepEqual(await next(), idle);
+    assert.ok(!readdirSync(join(root, "first-export")).includes("first-export.sqlite"));
+    assert.equal(reply(app("request", "weekly", "2026-11")).status, "pending");
+    const receipt = await next();
+    assert.equal(receipt.status, "succeeded");
+    assert.deepEqual(receipt, reply(app("status", "weekly")));
+    assert.equal(hash("sha256", app("csv", "weekly").stdout), receipt.sha256);
+    assert.deepEqual(await next(), idle);
+  });
+
+  for (const id of ["zulu", "alpha"]) reply(app("request", id, "2026-12"));
+  await session(async next => {
+    for (const id of ["zulu", "alpha"]) {
+      const receipt = await next();
+      assert.equal(receipt.id, id);
+      assert.deepEqual(receipt, reply(app("status", id)));
+    }
+    assert.deepEqual(await next(), idle);
+  });
 });
