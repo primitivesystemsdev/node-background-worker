@@ -1,0 +1,4 @@
+[
+  { "sku": "BOLT-8", "onHand": 3, "target": 15, "packSize": 5 },
+  { "sku": "NUT-8", "onHand": 15, "target": 15, "packSize": 5 }
+]
