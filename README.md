@@ -40,6 +40,29 @@ node --test first-export/worker.test.mjs
 
 To change the calculation, start with `buildExport`. Use a fresh ID after editing. [Try a two-row export](first-export/README.md#change-the-calculation) to see every row.
 
+## Add the worker to an existing app with shadcn
+
+Start in a **separate** npm app with no `first-export` entry in its root. This path was tested with Node 24.20.0, npm 11, Git and a `tsconfig.json` or `jsconfig.json`. Review the [registry item](registry.json), [worker](first-export/worker.mjs) and [demo](first-export/demo.mjs). In Bash or Zsh, run
+
+```sh
+mkdir -m 700 first-export &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export --yes &&
+node first-export/demo.mjs
+```
+
+Keep the `mkdir` check. On an occupied path the CLI can write some files before asking about a conflict. Stop on a failure and inspect that directory. The [GitHub registry](https://ui.shadcn.com/docs/registry/github) uses the latest commit on the default branch. Append `#` and a reviewed full commit SHA to the item address to pin it.
+
+The CLI downloads five files into `first-export/` and adds no app scripts, dependencies or routes. The demo runs offline, processes only `demo-november` and checks the saved CSV against its receipt. Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
+
+To try a restart on a fresh install, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, switch terminals and run `node first-export/demo.mjs --finish` from the app root. It stops if the request is missing. Run `node --test first-export/worker.check.mjs` for the eight offline worker tests.
+
+In this template checkout, check the source and registry before sharing changes.
+
+```sh
+node --test first-export/worker.test.mjs first-export/demo.test.mjs &&
+npx --ignore-scripts --yes shadcn@4.24.1 registry validate
+```
+
 ## Before using this in an app
 
 Each `work-next` runs once. Your app needs a way to start it again. Keep the same working directory on persistent local disk. The database holds the whole CSV and the worker builds it in memory. Two processes may compute the same export. Only one saves it. Sending email or charging a card would need separate duplicate protection.
