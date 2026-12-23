@@ -1,0 +1,6 @@
+first-export.sqlite*
+*.csv
+node_modules/
+.env*
+.primitivectl/
+.DS_Store

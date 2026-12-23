@@ -1,0 +1,9 @@
+{
+  "name": "node-background-worker",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": {
+    "test": "node --test first-export/worker.test.mjs"
+  }
+}

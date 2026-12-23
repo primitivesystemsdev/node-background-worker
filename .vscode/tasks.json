@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}/first-export"
+  },
+  "presentation": {
+    "reveal": "always",
+    "panel": "shared",
+    "clear": false,
+    "showReuseMessage": false
+  },
+  "tasks": [
+    {
+      "label": "Worker: Run offline tests",
+      "detail": "Checks the worker locally. No network or packages.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "--test",
+        "worker.test.mjs"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Save November request",
+      "detail": "Saves the request without building the CSV. Safe to repeat.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "worker.mjs",
+        "request",
+        "november",
+        "2026-11"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Finish oldest pending request (work-next)",
+      "detail": "Finishes at most one request, then exits. Prints idle if none is pending.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "worker.mjs",
+        "work-next"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Check November status",
+      "detail": "Prints pending or succeeded. Save the request first.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "worker.mjs",
+        "status",
+        "november"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Finish November by ID",
+      "detail": "Builds November if it is pending. Returns the saved result on replay.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "worker.mjs",
+        "work",
+        "november"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Run November and check replay",
+      "detail": "Save the request, finish it, check its status and repeat the same work by ID.",
+      "dependsOn": [
+        "Worker: Save November request",
+        "Worker: Finish November by ID",
+        "Worker: Check November status"
+      ],
+      "dependsOrder": "sequence",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "worker.mjs",
+        "work",
+        "november"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
