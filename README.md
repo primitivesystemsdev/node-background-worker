@@ -44,6 +44,41 @@ node --test first-export/worker.test.mjs
 
 To change the calculation, start with `buildExport`. Use a fresh ID after editing. [Try a two-row export](first-export/README.md#change-the-calculation) to see every row.
 
+## Return the CSV from a Node app
+
+Use a private, single-user app on the same machine with persistent disk.
+For an existing project, copy only `app.mjs`, `worker.mjs`, `.gitignore`
+and `LICENSE` from [first-export](first-export) into a new `first-export/`
+directory. Start Node in the app root. If that root has a
+`first-export.sqlite` file, stop and check which queue holds your requests.
+
+Save these helpers as `report.mjs` in your app root. In your POST handler,
+persist the approved ID and month and return the response from `startExport`.
+On each GET, check access to the saved request before calling `readExport`.
+
+```js
+import { requestCsv, csvResponse } from "./first-export/app.mjs";
+
+export async function startExport({ id, month }) {
+  const receipt = await requestCsv(id, month);
+  return Response.json(receipt, {
+    status: receipt.status === "pending" ? 202 : 200,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+
+export function readExport({ id }) {
+  return csvResponse(id);
+}
+```
+
+Try `{ id: "weekly", month: "2026-11" }`. A read returns 202 and the pending
+receipt. Stop the app and run `node first-export/app.mjs work weekly` from
+the same root. After restart, the same read returns a CSV attachment after
+checking its byte count and SHA-256. A missing request or a mismatch throws.
+Reading never submits or runs a job. The helper buffers the whole CSV and
+limits worker output to 4 MiB.
+
 ## Resume an inventory export
 
 From a private checkout, generate a separate worker with npm. Start at the root with no `inventory/first-job/` directory.

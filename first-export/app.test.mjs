@@ -4,7 +4,13 @@ import { hash } from "node:crypto";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
+
+function reply(child) {
+  assert.equal(child.status, 0, child.stderr);
+  return JSON.parse(child.stdout);
+}
 
 function install(t) {
   const root = mkdtempSync(join(tmpdir(), "csv-app-"));
@@ -24,10 +30,6 @@ function install(t) {
 test("app requests, the demo and a separate CLI worker share one queue", t => {
   const { root, run } = install(t);
   const app = (...args) => run("first-export/app.mjs", ...args);
-  function reply(child) {
-    assert.equal(child.status, 0, child.stderr);
-    return JSON.parse(child.stdout);
-  }
   const demo = reply(run("first-export/demo.mjs", "--request-only"));
   assert.deepEqual(reply(app("status", demo.id)), demo);
   const call = expression => run("--input-type=module", "--eval",
@@ -61,4 +63,43 @@ test("an existing root database blocks pickup and new requests", t => {
   }
   assert.deepEqual(readFileSync(join(root, "first-export.sqlite")), before);
   assert.equal(readdirSync(join(root, "first-export")).some(name => name.includes(".sqlite")), false);
+});
+
+test("a restarted app serves a saved CSV only after the worker finishes", t => {
+  const { root, run } = install(t);
+  const get = () => run("--input-type=module", "--eval", `
+    import { csvResponse } from "./first-export/app.mjs";
+    import { hash } from "node:crypto";
+    const response = await csvResponse("weekly");
+    console.log(JSON.stringify({
+      status: response.status,
+      cache: response.headers.get("cache-control"),
+      type: response.headers.get("content-type"),
+      disposition: response.headers.get("content-disposition"),
+      body: response.status === 202 ? await response.json()
+        : hash("sha256", new Uint8Array(await response.arrayBuffer())),
+    }));
+  `);
+
+  const pending = reply(run("first-export/app.mjs", "request", "weekly", "2026-11"));
+  assert.deepEqual(reply(get()), {
+    status: 202, cache: "private, no-store", type: "application/json", disposition: null, body: pending,
+  });
+  const saved = reply(run("first-export/app.mjs", "work", "weekly"));
+  assert.deepEqual(reply(get()), {
+    status: 200, cache: "private, no-store", type: "text/csv; charset=utf-8",
+    disposition: 'attachment; filename="export.csv"', body: saved.sha256,
+  });
+
+  // A same-length edit to the saved CSV should stop the download.
+  const db = new DatabaseSync(join(root, "first-export/first-export.sqlite"));
+  try {
+    db.exec("UPDATE exports SET csv = 'X' || substr(csv, 2) WHERE id = 'weekly'");
+  } finally {
+    db.close();
+  }
+  const changed = get();
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /CSV does not match/);
+  assert.equal(changed.stdout, "");
 });
