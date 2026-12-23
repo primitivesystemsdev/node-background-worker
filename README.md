@@ -28,6 +28,8 @@ On a fresh project the first worker saves 100,000 rows. The status includes the 
 
 **Using VS Code?** Choose **Tasks: Run Task** and select **Worker: Run November and check replay**. This runs the named request twice and shows the saved result on the second run. Choose **Worker: Run offline tests** to exercise two workers racing to finish the same request.
 
+**Using Turborepo?** [Import the worker as an npm workspace](first-export/README.md#add-the-worker-to-a-turborepo) and check the saved request with three uncached tasks.
+
 ## What happens if a reply goes missing?
 
 Run the original `request` command again with the same ID and month. You'll get the saved result. Change the month and keep the ID, and the worker refuses the request. Use a new ID for a different report.
