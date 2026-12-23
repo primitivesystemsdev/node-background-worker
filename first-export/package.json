@@ -2,6 +2,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test worker.test.mjs"
+    "test": "node --test worker.test.mjs",
+    "csv:request": "node demo.mjs --request-only",
+    "csv:status": "node worker.mjs status demo-november",
+    "csv:finish": "node demo.mjs --finish"
   }
 }

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "csv:request": { "cache": false, "dependsOn": [] },
+    "csv:status": { "cache": false, "dependsOn": [] },
+    "csv:finish": { "cache": false, "dependsOn": [] }
+  }
+}

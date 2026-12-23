@@ -68,6 +68,54 @@ This is a single-user exercise. You start each worker yourself. The database sto
 
 For a web app, authenticate the caller, save ownership with the request and verify access before any read. See the [private Next.js export](https://github.com/primitivesystemsdev/nextjs-background-jobs) for that step. If you already run a worker that meets the deadline, use it.
 
+## Add the worker to a Turborepo
+
+Run these commands from the root of a trusted npm monorepo with Turbo installed locally, an existing `apps/` directory and `apps/*` in its workspaces. Tested with Node 24.20.0, npm 11, `turbo` and `@turbo/gen` 2.11.17. Without a local copy of `@turbo/gen`, Turbo can download the matching version through npm.
+
+The [workspace generator](https://turborepo.dev/docs/reference/generate#workspace) downloads the GitHub archive and copies `first-export/` into `apps/csv-worker`. Review the [scripts](package.json), [tasks](turbo.json) and [demo](demo.mjs) before running them. Replace `main` in the URL with a reviewed full commit SHA to pin the source.
+
+In Bash or Zsh, keep both checks for an existing package or directory. When asked to add workspace dependencies, choose **No**.
+
+```sh
+./node_modules/.bin/turbo ls --output=json |
+node -e '
+  const { packages } = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+  if (require("./package.json").name === "csv-worker" ||
+      packages.items.some(p => p.name === "csv-worker")) {
+    console.error("The csv-worker package name is taken.")
+    process.exit(1)
+  }
+' &&
+mkdir -m 700 apps/csv-worker &&
+./node_modules/.bin/turbo gen workspace \
+  --type app --name csv-worker --destination apps/csv-worker \
+  --copy https://github.com/primitivesystemsdev/node-background-worker/tree/main/first-export
+```
+
+Check that Turbo created `apps/csv-worker`. If setup stopped, inspect the directory before retrying. The worker needs no dependencies. The optional TypeScript job has its own setup below.
+
+If you track a root `package-lock.json`, refresh it before `npm ci`. The generator leaves it unchanged, so npm can report a missing workspace. Review the new workspace and link entries.
+
+```sh
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+```
+
+Save the November request and close the terminal after `pending`.
+
+```sh
+./node_modules/.bin/turbo run csv:request --filter=./apps/csv-worker
+```
+
+In a new terminal on the same machine, run these tasks in order from the monorepo root.
+
+```sh
+./node_modules/.bin/turbo run csv:status --filter=./apps/csv-worker
+./node_modules/.bin/turbo run csv:finish --filter=./apps/csv-worker
+./node_modules/.bin/turbo run csv:status --filter=./apps/csv-worker
+```
+
+The last status should show `succeeded`, 100,000 rows and 2,377,880 bytes. Run `csv:finish` again to check the same receipt. It only handles `demo-november` and fails if the request is missing. All three tasks bypass the cache because the SQLite file changes outside Turbo’s inputs. A cached status can still say `pending` after the export is ready.
+
 ## Try the same export as a TypeScript job
 
 If a calculation needs to outlive the machine that received the request, [compare worker options](https://github.com/primitivesystemsdev/examples/blob/main/docs/compare.md). This short calculation also works well locally.
