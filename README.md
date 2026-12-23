@@ -6,7 +6,9 @@ The CSV example runs locally with Node.js and SQLite. You don't need a queue ser
 
 ## Start here
 
-Choose **Use this template → Create a new repository**, or clone the project locally. Use Node 24.20+ on 24.x for this template and the optional SDK walkthrough. The [dev container](.devcontainer/devcontainer.json) for VS Code and Codespaces starts no worker. Check your Codespaces allowance before creating a cloud workspace.
+**No local Node or Git?** [Run one CSV export in a browser terminal](INSTALL.md#in-a-browser) with GitHub Codespaces. Check your allowance before starting.
+
+To work locally, choose **Use this template → Create a new repository** or clone the project. Use Node 24.20+ on 24.x for this template and the optional SDK walkthrough. The [dev container](.devcontainer/devcontainer.json) for VS Code and Codespaces starts no worker.
 
 For an editable TypeScript example, [try the invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.3+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/62689c1b7e085c18b6865fe89cb8e45547acc044/docs/first-worker.md#start-without-a-function).
 
