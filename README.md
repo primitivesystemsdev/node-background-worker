@@ -63,7 +63,54 @@ node stock.mjs save shelf-1 order.csv
 
 The [sample](inventory/sample.json) is 12 bolts short. Look for `BOLT-8,5,3,15` in `order.csv` (three packs of five). Repeat `work-next --id shelf-1` to recover the order. Choose a fresh filename for each copy. The worker hashes JSON and `save` hashes the CSV.
 
-Supply your own non-sensitive test counts from outside the checkout. Match the sample, with 1–2,000 rows within 256 KiB. Use unique SKUs matching `[A-Z][A-Z0-9_-]{0,31}` and whole counts from 0 to 1,000,000. Pack sizes must be positive. SQLite keeps the input. Use a new ID if any bytes change. Run `npm test` at the root to check the worker and inventory calculation offline.
+Supply your own non-sensitive test counts from outside the checkout. Match the sample, with 1–2,000 rows within 256 KiB. Use unique SKUs matching `[A-Z][A-Z0-9_-]{0,31}` and whole counts from 0 to 1,000,000. Pack sizes must be positive. SQLite keeps the input. For the JSON command, use a new ID if any input bytes change. Run `npm test` at the root to check the worker and inventory calculation offline.
+
+### Start from a stock CSV
+
+The JSON command above needs no CSV dependency. For a file from a spreadsheet,
+use the [optional importer](inventory/request-csv.mjs) in a private checkout.
+After generating and reviewing `inventory/first-job/` above, run these commands
+from `inventory/`. The install downloads [csv-parse](https://csv.js.org/parse/)
+into `inventory/node_modules/`. The [tests](inventory/request-csv.check.mjs)
+use temporary queues.
+
+```sh
+npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false csv-parse@7.0.3
+node --test request-csv.check.mjs
+```
+
+Save this synthetic example as `stock.csv` outside the checkout. Replace
+the input path below with its location. The importer checks the entire file
+before requesting any work.
+
+```csv
+sku,onHand,target,packSize
+BOLT-8,3,15,5
+NUT-8,15,15,5
+```
+
+```sh
+node request-csv.mjs shelf-csv < /path/to/stock.csv
+```
+
+After `pending` you can close the terminal. From `inventory/` in a new one, run
+
+```sh
+node first-job/worker.mjs work-next --id shelf-csv &&
+node stock.mjs save shelf-csv from-stock.csv
+```
+
+Expect one order line, `BOLT-8,5,3,15`, and a 42-byte file including the
+header and CRLF endings. Repeat the request with the same ID to recover
+the saved receipt. The worker compares the converted JSON. Column order,
+quoting and leading zeros in counts can change without changing that JSON.
+Use a new ID for changed counts, SKUs or row order.
+
+Use 1–2,000 rows and the four exact headers in any order. Both the file
+and the converted JSON must fit in 256 KiB. Use UTF-8 (optional BOM),
+commas, LF or CRLF, and one to seven decimal digits per count within the
+limits above. Blank rows, thousands separators, formulas and extra columns
+are rejected.
 
 ## Test your own function without draining the queue
 
