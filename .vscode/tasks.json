@@ -86,6 +86,25 @@
         "november"
       ],
       "problemMatcher": []
+    },
+    {
+      "label": "Worker: Test your function with sample.json",
+      "detail": "Confirm the reviewed first-job export, run it in a fresh queue and print the saved result.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "check-function.mjs"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
     }
   ]
 }

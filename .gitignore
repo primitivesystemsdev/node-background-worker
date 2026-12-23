@@ -4,3 +4,4 @@ node_modules/
 .env*
 .primitivectl/
 .DS_Store
+/.worker-check-*/
