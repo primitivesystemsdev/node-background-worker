@@ -7,8 +7,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
-// SHA-256 of the two files we run from first-worker 0.2.0, 0.2.1 and 0.6.0.
-// All three releases use the same JSON checker.
+// Runner SHA-256 values for 0.2.0, 0.2.1 and the identical 0.6.0, 0.6.1 and 0.7.0 runners.
+// All five releases use the same JSON checker.
 const runner = {
   "worker.mjs": [
     "7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed",
@@ -44,7 +44,7 @@ async function check() {
     assert(process.argv.length === 2 || invoice);
     assert.equal(process.cwd(), import.meta.dirname);
     step = invoice
-      ? "Use first-worker@0.6.0 --init --example to create invoice-worker/. See README.md."
+      ? "Check invoice-worker/ and its sample.json. For a fresh setup, see first-worker@0.7.0 in README.md."
       : "See “Test your own function” in README.md. Use sample.json and first-job/ from --init --from.";
     const root = invoice ? join(process.cwd(), "invoice-worker") : process.cwd();
     const queue = join(root, "first-job");
@@ -55,7 +55,7 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker from first-worker 0.2.0, 0.2.1 or 0.6.0.";
+    step = "Use the unmodified worker and JSON checker from first-worker 0.2.0, 0.2.1, 0.6.0, 0.6.1 or 0.7.0.";
     for (const [file, digests] of Object.entries(runner)) {
       const bytes = read(join(queue, file));
       assert(digests.includes(hash("sha256", bytes)));
