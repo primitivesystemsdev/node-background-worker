@@ -83,24 +83,36 @@ To inspect a real queue you created with 0.2.1, run `node first-job/worker.mjs p
 
 Using Nx? [Install the worker with four Nx Console targets](nx/README.md) to check a live SQLite receipt across restarts. Choose one installation path.
 
-Start in a **separate** npm app with no `first-export` entry in its root. This path was tested with Node 24.20.0, npm 11, Git and a `tsconfig.json` or `jsconfig.json`. Review the [registry item](registry.json), [worker](first-export/worker.mjs) and [demo](first-export/demo.mjs). In Bash or Zsh, run
+Start in a **separate** npm app with no `first-export` directory or `first-export.sqlite` in its root. This path was tested with Node 24.20.0, npm 11, Git and a `tsconfig.json` or `jsconfig.json`. Review the [registry item](registry.json), [worker](first-export/worker.mjs) and [demo](first-export/demo.mjs). In Bash or Zsh, run
 
 ```sh
+test ! -e first-export.sqlite &&
 mkdir -m 700 first-export &&
 npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export --yes &&
 node first-export/demo.mjs
 ```
 
-Keep the `mkdir` check. On an occupied path the CLI can write some files before asking about a conflict. Stop on a failure and inspect that directory. The [GitHub registry](https://ui.shadcn.com/docs/registry/github) uses the latest commit on the default branch. Append `#` and a reviewed full commit SHA to the item address to pin it.
+Keep both checks. On an occupied path the CLI can write some files before asking about a conflict. Stop on a failure and inspect that directory. The [GitHub registry](https://ui.shadcn.com/docs/registry/github) uses the latest commit on the default branch. Append `#` and a reviewed full commit SHA to the item address to pin it.
 
-The CLI downloads five files into `first-export/` and adds no app scripts, dependencies or routes. The demo runs offline, processes only `demo-november` and checks the saved CSV against its receipt. Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
+The CLI downloads six files into `first-export/` and adds no app scripts, dependencies or routes. The demo runs offline, processes only `demo-november` and checks the saved CSV against its receipt. Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
 
 To try a restart on a fresh install, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, switch terminals and run `node first-export/demo.mjs --finish` from the app root. It stops if the request is missing. Run `node --test first-export/worker.check.mjs` for the eight offline worker tests.
+
+For your own ID, use [app.mjs](first-export/app.mjs) from the app root. Running `worker.mjs` directly from there can create a separate `first-export.sqlite` outside the ignored folder. If you already have that file, stop and check both queues before continuing.
+
+```sh
+node first-export/app.mjs request weekly 2026-11
+node first-export/app.mjs status weekly
+```
+
+In a second terminal, run `node first-export/app.mjs work weekly` from the same root. Check status again. Use the same ID and month if a reply goes missing.
+
+In a local Next.js Route Handler you can import `requestCsv` and `csvStatus` from the same file. After approval, `await requestCsv("weekly", "2026-11")` saves the request. Return 202 while pending. Use `await csvStatus("weekly")` to check progress. These helpers start a short Node process on the same machine and require persistent local disk. Keep this single-user example private. [The Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs) shows owner checks and private downloads.
 
 In this template checkout, check the source and registry before sharing changes.
 
 ```sh
-node --test first-export/worker.test.mjs first-export/demo.test.mjs &&
+node --test first-export/worker.test.mjs first-export/demo.test.mjs first-export/app.test.mjs &&
 npx --ignore-scripts --yes shadcn@4.24.1 registry validate
 ```
 
