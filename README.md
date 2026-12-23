@@ -8,7 +8,9 @@ The whole example runs locally with Node.js and SQLite. You don't need a queue s
 
 Choose **Use this template → Create a new repository**, or clone the project locally. Use Node 24.20 or later on the 24.x line. There's also a [dev container](.devcontainer/devcontainer.json) for VS Code and Codespaces. Opening it starts no worker. Check your Codespaces allowance before creating a cloud workspace.
 
-From the project root, save a request for November.
+[Try the npm demo in a pinned checkout](INSTALL.md) before creating a repository. If you already have this template, run `npm run csv:request` in the root. In a new terminal, run `npm run csv:status` and `npm run csv:finish` from the same root. Those scripts use the demo ID `demo-november`.
+
+To choose your own ID, start at the project root and save a request for November.
 
 ```sh
 cd first-export
