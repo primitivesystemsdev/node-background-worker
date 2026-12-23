@@ -5,3 +5,4 @@ node_modules/
 .primitivectl/
 .DS_Store
 /.worker-check-*/
+/invoice-worker/.worker-check-*/
