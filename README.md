@@ -40,6 +40,18 @@ node --test first-export/worker.test.mjs
 
 To change the calculation, start with `buildExport`. Use a fresh ID after editing. [Try a two-row export](first-export/README.md#change-the-calculation) to see every row.
 
+## Test your own function without draining the queue
+
+Open this project root in VS Code. Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/sample.json) into those paths. If you don't already have `first-job/`, create it from the project root with npm.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.0 --init --from ./src/report.ts#buildReport
+```
+
+Review `first-job/job.json`, the entry and its dependencies. Use only trusted code without logging or side effects. It runs with your local permissions. Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Check the displayed export and entry digest before typing `yes`.
+
+The check uses the unmodified 0.2.0 runner and a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Expect `"p95Ms":260` from the example. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/first-job.md) to keep the result on disk.
+
 ## Add the worker to an existing app with shadcn
 
 Using Nx? [Install the worker with four Nx Console targets](nx/README.md) to check a live SQLite receipt across restarts. Choose one installation path.
@@ -75,4 +87,4 @@ If the work needs to run on another machine, compare the [optional TypeScript jo
 
 ## Source and license
 
-This template comes from [Primitive Systems](https://primitivesystems.dev/). The worker is also available as [@primitivesystemsdev/first-worker 0.1.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.1.1). The [MIT license](LICENSE) covers the example code, starter files and documentation in this repository. Branding, trademarks, the CLI and the hosted service are excluded.
+This template comes from [Primitive Systems](https://primitivesystems.dev/). The worker is also available as [@primitivesystemsdev/first-worker 0.2.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.2.0). The [MIT license](LICENSE) covers the example code, starter files and documentation in this repository. Branding, trademarks, the CLI and the hosted service are excluded.
