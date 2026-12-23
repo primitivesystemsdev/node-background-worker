@@ -1,6 +1,7 @@
 // For a trusted single-user Node app started in the project root.
 // Only the terminal command below can start a calculation.
 import { execFile } from "node:child_process";
+import { hash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
@@ -41,6 +42,24 @@ export async function requestCsv(id, month) {
 /** @param {string} id @returns {Promise<Receipt>} */
 export async function csvStatus(id) {
   return JSON.parse(await worker(["status", id]));
+}
+
+/** Return a pending receipt or the checked download for an authorized ID.
+ * @param {string} id
+ * @returns {Promise<Response>}
+ */
+export async function csvResponse(id) {
+  const receipt = await csvStatus(id);
+  const headers = new Headers({ "Cache-Control": "private, no-store" });
+  if (receipt.status === "pending") return Response.json(receipt, { status: 202, headers });
+
+  const csv = await worker(["csv", id]);
+  if (Buffer.byteLength(csv) !== receipt.bytes || hash("sha256", csv) !== receipt.sha256) {
+    throw Error("CSV does not match its saved receipt.");
+  }
+  headers.set("Content-Type", "text/csv; charset=utf-8");
+  headers.set("Content-Disposition", 'attachment; filename="export.csv"');
+  return new Response(csv, { headers });
 }
 
 if (import.meta.main) {
