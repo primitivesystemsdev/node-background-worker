@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>November export · Local CSV worker</title>
+<style>
+  * { box-sizing: border-box }
+  :root { color-scheme: light; font: 16px/1.5 "Avenir Next", system-ui, sans-serif; color: #162d48; background: #eaf0f8 }
+  body { margin: 0 }
+  main { max-width: 43rem; margin: 0 auto; padding: clamp(1rem,7vh,5rem) clamp(.75rem,4vw,1.75rem) }
+  article { position: relative; background: white; box-shadow: 0 .4rem 1.8rem #18395912; padding: clamp(1.1rem,6vw,3rem) }
+  article::before { content: ""; position: absolute; top: 0; right: 0; width: 2.7rem; height: 2.7rem;
+    background: linear-gradient(45deg,#b4cbec 50%,#eaf0f8 50%) }
+  h1 { font-size: clamp(1.85rem,6.6vw,3rem); line-height: 1.1; letter-spacing: -.045em; margin: .18em 0 .25em }
+  h2, output { display: block; font-size: 1.08rem; font-weight: 650; margin: 0 }
+  p { margin: .4rem 0; color: #405973; max-width: 53ch }
+  .file, code, table { font: .88rem/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace }
+  .file { color: #164ea9; padding-right: 1.8rem; overflow-wrap: anywhere }
+  section { margin-top: 1.5rem; padding-top: 1.35rem; border-top: 1px solid #d7e0ec }
+  .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1rem }
+  button, a { cursor: pointer; border: 1px solid #b7c8dd; padding: .68rem 1rem; border-radius: .45rem;
+    font: inherit; font-weight: 650; color: #164ea9; text-decoration: none; background: white }
+  #save, a { color: white; border-color: #164ea9; background: #164ea9 }
+  :is(button,a):hover { box-shadow: inset 0 0 0 2px currentColor }
+  :focus-visible { outline: 3px solid #b56609; outline-offset: 3px }
+  button:disabled { opacity: .64; cursor: wait }
+  #state[data-stage="ready"] { color: #166442 }
+  #state[data-stage="error"] { color: #8b4110 }
+  code { display: block; color: #162d48; background: #eff4fb; padding: .85rem 1rem; margin: .8rem 0;
+    border-left: .22rem solid #5378aa; user-select: all; overflow-wrap: anywhere }
+  .sheet { overflow-x: auto; margin-top: .7rem }
+  table { width: 100%; border-collapse: collapse; font-size: clamp(.70rem,2.5vw,.91rem) }
+  th, td { padding: .48rem .35rem; text-align: right; white-space: nowrap; border-bottom: 1px solid #dae4f1 }
+  th:first-child, td:first-child { text-align: left }
+  th { background: #edf3fb; color: #324f76 }
+  footer { padding: 1rem .35rem; color: #405973; font-size: .9rem }
+  [hidden] { display: none }
+</style>
+</head>
+<body>
+<main>
+  <article>
+    <div class="file">november-2026.csv</div>
+    <h1>November export</h1>
+    <p>Build a CSV with 100,000 synthetic rows. You can close this page as soon as the request is saved.</p>
+    <section>
+      <output id="state" aria-live="polite">Ready to save a request</output>
+      <p id="hint">Returning to an export? Check the original request first.</p>
+      <div class="actions">
+        <button id="save">Save request</button>
+        <a id="download" download="november-2026.csv" hidden>Download CSV</a>
+        <button id="check">Check request</button>
+      </div>
+    </section>
+    <section id="worker">
+      <h2>Run the worker once</h2>
+      <p>Once the request is pending, run this command at the project root in a separate terminal.</p>
+      <code>npm run preview:finish</code>
+      <p>Open this preview again and choose <strong>Check request</strong> to get the file.</p>
+    </section>
+    <section id="result" hidden>
+      <h2>First three rows from the saved file</h2>
+      <div class="sheet" tabindex="0" role="region" aria-label="November CSV preview">
+        <table>
+          <thead><tr><th>account</th><th>month</th><th>row</th><th>total_cents</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </article>
+  <footer>This demo keeps the request and CSV in this project’s local SQLite file.</footer>
+</main>
+<script>
+  const find = id => document.getElementById(id);
+  const save = find("save"), check = find("check"), download = find("download");
+  const headers = { "X-CSV-Preview": "1" };
+  let objectURL;
+
+  function show(stage, title, hint) {
+    find("state").dataset.stage = stage;
+    find("state").textContent = title;
+    find("hint").textContent = hint;
+    find("worker").hidden = stage !== "pending";
+    find("result").hidden = download.hidden = stage !== "ready";
+    save.hidden = stage === "pending" || stage === "ready";
+  }
+
+  async function showCsv(receipt) {
+    const response = await fetch("/export.csv", { headers });
+    if (!response.ok) throw Error();
+    const csv = await response.blob();
+    if (csv.size !== receipt.bytes || csv.type.split(";")[0] !== "text/csv") throw Error();
+    // Only this demo's generated rows have simple, unquoted fields.
+    const [header, ...lines] = (await csv.slice(0, 512).text()).split("\n");
+    if (header !== "account,month,row,total_cents" || lines.length < 3) throw Error();
+    const body = find("rows");
+    body.replaceChildren();
+    for (const line of lines.slice(0, 3)) {
+      const row = body.insertRow();
+      for (const value of line.split(",")) row.insertCell().textContent = value;
+    }
+    objectURL = URL.createObjectURL(csv);
+    download.href = objectURL;
+    show("ready", "CSV ready to download",
+      receipt.rows.toLocaleString("en-US") + " rows · " + csv.size.toLocaleString("en-US") + " bytes verified against the receipt.");
+  }
+
+  async function request(method) {
+    save.disabled = check.disabled = true;
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    show("busy", method === "POST" ? "Saving request…" : "Checking request…", "");
+    let finished = false;
+    try {
+      const response = await fetch("/export", { method, headers });
+      if (!response.ok) throw Error();
+      const receipt = await response.json();
+      if (receipt.status === "pending") {
+        show("pending", "Pending", "Your request is saved. Check for a running worker before starting one.");
+      } else if (receipt.status === "succeeded") {
+        finished = true;
+        await showCsv(receipt);
+      } else throw Error();
+    } catch {
+      if (finished) {
+        show("error", "Couldn’t verify the saved CSV", "Check the original project and file, then check the request again.");
+        save.hidden = true;
+      } else {
+        show("error", "No confirmed receipt", "If you already saved this request, check again in the original project. For a new export, choose Save request.");
+      }
+    } finally {
+      save.disabled = check.disabled = false;
+    }
+  }
+  save.onclick = () => request("POST");
+  check.onclick = () => request("GET");
+</script>
+</body>
+</html>

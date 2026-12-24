@@ -4,6 +4,8 @@
   "type": "module",
   "engines": { "node": ">=24.24.0 <25" },
   "scripts": {
+    "dev": "node first-export/preview/server.mjs",
+    "preview:finish": "node first-export/preview/server.mjs --finish",
     "csv:request": "cd first-export && node demo.mjs --request-only",
     "csv:status": "cd first-export && node worker.mjs status demo-november",
     "csv:finish": "cd first-export && node demo.mjs --finish",

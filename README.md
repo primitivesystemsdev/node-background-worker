@@ -4,6 +4,8 @@ Ask for a CSV, close the terminal and finish the export from a new process. The 
 
 The CSV example runs locally with Node.js and SQLite. You don't need a queue service, an API key or an npm install.
 
+Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a browser.
+
 ## Start here
 
 **No local Node or Git?** [Run one CSV export in a browser terminal](INSTALL.md#in-a-browser) with GitHub Codespaces. Check your allowance before starting.
@@ -273,6 +275,18 @@ Each `work-next` runs once. [Run the worker alongside your app](#return-the-csv-
 This is a single-user example with synthetic data. Keep the SQLite files and CSVs private. For a web app, start with the [Express route](https://github.com/primitivesystemsdev/examples/tree/main/examples/express-export) or [Next.js example](https://github.com/primitivesystemsdev/nextjs-background-jobs) to see where ownership checks belong.
 
 If the work needs to run on another machine, compare the [optional TypeScript job](first-export/README.md#try-the-same-export-as-a-typescript-job) against the local CSV before changing how you deploy it.
+
+## Save a request from a page
+
+Use a fresh private copy with Node 24.24+ on 24.x. Start `npm run dev` from the root and open the printed local URL. No package install is needed.
+
+If you import the project into Dyad, review [AI_RULES.md](AI_RULES.md) and choose a compatible system Node. The local server also accepts a port from your editor, for example `npm run dev -- --port 5173`. An editor may run its own install step.
+
+1. Choose **Save request** once. The [HTTP route](first-export/preview/server.mjs) saves a synthetic November export and returns HTTP 202. If you lose the reply, choose **Check request** in this same project. It only reads.
+2. Once pending, stop the preview if you like. In a terminal at the same project root, run `npm run preview:finish` to build this CSV in another process.
+3. Reopen the preview and choose **Check request**. Expect 100,000 rows and 2,377,880 bytes. The server verifies the saved file against its receipt. The page shows the first three rows. Choose **Download CSV** to save a copy. Repeating the same request returns the original result.
+
+The preview uses its own `first-export/preview/first-export.sqlite`. Keep the original copy on private persistent disk. No confirmed receipt? Check the project and queue before trying again. This single-user example has no authentication. Keep it on loopback and use only the sample data. Run `node --test first-export/preview/test.mjs` for a temporary loopback test.
 
 ## Source and license
 
