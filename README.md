@@ -22,10 +22,10 @@ Save a request for November. Use your own ID in place of `november` if you like.
 node first-export/app.mjs request november 2026-11
 ```
 
-Once you see `pending`, close the terminal. Open a new one at the same repository root.
+Once you see `pending`, close the terminal. Open a new one in the **same local copy**. Check the ID and month before pickup.
 
 ```sh
-node first-export/app.mjs status november &&
+node first-export/app.mjs status november 2026-11 &&
 node first-export/app.mjs work november &&
 node first-export/app.mjs work november
 ```
@@ -48,7 +48,9 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 
 ## What happens if a reply goes missing?
 
-Run the original `request` command again with the same ID and month. You'll get the saved result. Change the month and keep the ID, and the worker refuses the request. Use a new ID for a different report.
+Check `node first-export/app.mjs status november 2026-11` in the original copy, using your ID and month. This reads without submitting. A fresh clone or **Use this template** copy has no saved queue. If the file or request is missing, or the month differs, stop and locate the original. Repeating `request` in another copy can create a second job.
+
+For `pending`, finish the same ID. For `succeeded`, keep the receipt. Use a new ID for a different report.
 
 [Read the worker](first-export/worker.mjs) or run the [tests](first-export/worker.test.mjs) from the project root.
 

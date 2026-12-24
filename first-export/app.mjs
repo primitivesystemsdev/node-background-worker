@@ -30,6 +30,10 @@ async function worker(args) {
     return stdout;
   } catch (error) {
     if (error.code === 2) throw Error("Check the request ID and YYYY-MM month.");
+    if (error.stderr?.startsWith("Failed: No first-export.sqlite ") ||
+        error.stderr?.startsWith("Failed: No export has the ID ")) {
+      throw Error("Cannot find this export here. Check the ID and first-export/first-export.sqlite in the original checkout.");
+    }
     if (error.stderr?.startsWith("Failed: ")) throw Error(error.stderr.trim());
     throw Error("Check first-export/worker.mjs and the saved status before retrying.");
   }
@@ -107,10 +111,16 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const loop = args.length === 1 && args[0] === "serve";
   if (!loop && !["request", "status", "work", "csv"].includes(args[0])) {
-    console.error("Use request ID YYYY-MM, status ID, work ID, serve or csv ID.");
+    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, serve or csv ID.");
     process.exitCode = 2;
   } else {
-    const task = loop ? serve() : worker(args).then(stdout => process.stdout.write(stdout));
+    const month = args[0] === "status" && args.length === 3 ? args.pop() : undefined;
+    const task = loop ? serve() : worker(args).then(stdout => {
+      if (month !== undefined && JSON.parse(stdout).month !== month) {
+        throw Error("Saved month differs. Check the original checkout and request before pickup.");
+      }
+      process.stdout.write(stdout);
+    });
     task.catch(error => {
       console.error(error.message);
       process.exitCode = 1;

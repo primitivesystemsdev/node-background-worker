@@ -52,6 +52,31 @@ test("app requests, the demo and a separate CLI worker share one queue", t => {
   assert.deepEqual(readdirSync(root), ["first-export"]);
 });
 
+test("restart checks the saved ID and month without creating or running a replacement", t => {
+  const { root, run } = install(t);
+  const app = (...args) => run("first-export/app.mjs", ...args);
+  const check = () => app("status", "weekly", "2026-11");
+  const missing = check();
+  assert.equal(missing.status, 1);
+  assert.equal(missing.stdout, "");
+  assert.match(missing.stderr, /original checkout/);
+  assert.ok(!readdirSync(join(root, "first-export")).includes("first-export.sqlite"));
+
+  const saved = reply(app("request", "weekly", "2026-12"));
+  const unknown = app("status", "other", "2026-11");
+  assert.equal(unknown.status, 1);
+  assert.match(unknown.stderr, /original checkout/);
+  const mismatch = check();
+  assert.equal(mismatch.status, 1);
+  assert.equal(mismatch.stdout, "");
+  assert.match(mismatch.stderr, /month differs/);
+  assert.deepEqual(reply(app("status", "weekly", "2026-12")), saved);
+  assert.deepEqual(reply(app("status", "weekly")), saved);
+  const done = reply(app("work", "weekly"));
+  assert.equal(check().status, 1);
+  assert.deepEqual(reply(app("status", "weekly", "2026-12")), done);
+});
+
 test("an existing root database blocks pickup and new requests", t => {
   const { root, run } = install(t);
   const created = run("first-export/worker.mjs", "request", "older", "2026-10");
