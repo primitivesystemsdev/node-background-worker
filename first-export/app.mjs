@@ -52,11 +52,16 @@ export async function csvStatus(id) {
 
 /** Return a pending receipt or the checked download for an authorized ID.
  * @param {string} id
+ * @param {{ month: string }} [approved] Month saved by the app when it approved the export.
  * @returns {Promise<Response>}
  */
-export async function csvResponse(id) {
+export async function csvResponse(id, approved) {
+  const month = approved?.month;
   const receipt = await csvStatus(id);
   const headers = new Headers({ "Cache-Control": "private, no-store" });
+  if (approved !== undefined && receipt.month !== month) {
+    return Response.json({ error: "month_conflict" }, { status: 409, headers });
+  }
   if (receipt.status === "pending") return Response.json(receipt, { status: 202, headers });
 
   const csv = await worker(["csv", id]);

@@ -69,29 +69,39 @@ test("an existing root database blocks pickup and new requests", t => {
 
 test("a restarted app serves a saved CSV only after the worker finishes", t => {
   const { root, run } = install(t);
-  const get = () => run("--input-type=module", "--eval", `
+  const get = (...args) => run("--input-type=module", "--eval", `
     import { csvResponse } from "./first-export/app.mjs";
     import { hash } from "node:crypto";
-    const response = await csvResponse("weekly");
+    const month = process.argv[1];
+    const response = month ? await csvResponse("weekly", { month }) : await csvResponse("weekly");
     console.log(JSON.stringify({
       status: response.status,
       cache: response.headers.get("cache-control"),
       type: response.headers.get("content-type"),
       disposition: response.headers.get("content-disposition"),
-      body: response.status === 202 ? await response.json()
-        : hash("sha256", new Uint8Array(await response.arrayBuffer())),
+      body: response.status === 200 ? hash("sha256", new Uint8Array(await response.arrayBuffer()))
+        : await response.json(),
     }));
-  `);
+  `, ...args);
 
   const pending = reply(run("first-export/app.mjs", "request", "weekly", "2026-11"));
+  const conflict = {
+    status: 409, cache: "private, no-store", type: "application/json", disposition: null,
+    body: { error: "month_conflict" },
+  };
+  assert.deepEqual(reply(get("2026-12")), conflict);
   assert.deepEqual(reply(get()), {
     status: 202, cache: "private, no-store", type: "application/json", disposition: null, body: pending,
   });
   const saved = reply(run("first-export/app.mjs", "work", "weekly"));
-  assert.deepEqual(reply(get()), {
+  assert.equal(run("first-export/app.mjs", "request", "weekly", "2026-12").status, 1);
+  assert.deepEqual(reply(get("2026-12")), conflict);
+  const download = {
     status: 200, cache: "private, no-store", type: "text/csv; charset=utf-8",
     disposition: 'attachment; filename="export.csv"', body: saved.sha256,
-  });
+  };
+  assert.deepEqual(reply(get("2026-11")), download);
+  assert.deepEqual(reply(get()), download);
 
   // A same-length edit to the saved CSV should stop the download.
   const db = new DatabaseSync(join(root, "first-export/first-export.sqlite"));
