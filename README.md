@@ -34,6 +34,8 @@ The first `work` saves 100,000 rows. The second returns the same receipt with `s
 
 Have an app already? [Return the CSV from a request handler](#return-the-csv-from-a-node-app).
 
+To [count pending and completed requests](first-export/README.md#check-the-backlog-before-picking-a-request), run `(cd first-export && node worker.mjs summary)`. The command reads the queue and leaves each request in place.
+
 When every pending request is ready to run, [pick up the oldest one](first-export/README.md#find-a-request-after-the-app-stops) without knowing its ID.
 
 **Prefer npm?** [Try the demo in a pinned checkout](INSTALL.md) or run `npm run csv:request` in your copy. In a new terminal at the same root, run `npm run csv:status` and `npm run csv:finish`. These scripts use the demo ID `demo-november`.

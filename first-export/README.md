@@ -34,6 +34,25 @@ To save a copy, choose a new filename. In Bash or Zsh, the following command ref
 (set -C && node worker.mjs csv november > november.csv)
 ```
 
+## Check the backlog before picking a request
+
+From the same directory, run
+
+```sh
+node worker.mjs summary
+```
+
+After the steps above, it prints `{"pending":0,"completed":1}`. `pending` counts saved requests with no saved result. The counts come from one read-only snapshot, so they can change before your next command. The summary omits IDs, months and CSV data.
+
+When `pending` is above zero, choose a request before starting the worker.
+
+- `node worker.mjs work ID` finishes only the request you name. Use it when you know the ID.
+- `node worker.mjs work-next` finishes the oldest pending request, which may not be the one you expect.
+
+The counts don't tell you whether a worker is running, stuck or healthy. A request stays `pending` until its result is saved, even while a worker is building it. Use `node worker.mjs status ID` to check one request.
+
+`summary` never creates a queue. It fails without printing counts if this directory has no `first-export.sqlite` or if any record is only partly completed. For a missing file, check your directory. For a partial record, inspect the database before running more work.
+
 ## Find a request after the app stops
 
 Suppose the app saved the request and stopped before it could tell the worker which ID to use. The worker can find the oldest pending row in the same SQLite file.

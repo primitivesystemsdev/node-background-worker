@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -201,4 +201,97 @@ test("bad arguments and unknown exports fail without creating files", async () =
 
   assertReply(await run("request", "november", "2026-11"), pending);
   assertFailure(await run("status", "december"), 1, /No export has the ID december/);
+});
+
+// Every summary, including a failed one, must leave the queue byte for byte as it was.
+async function summarize() {
+  const before = readFileSync(join(dir, database));
+  const result = await run("summary");
+  assert.ok(readFileSync(join(dir, database)).equals(before), "summary changed the database");
+  assert.deepEqual(readdirSync(dir), [database]);
+  return result;
+}
+
+async function assertSummary(pendingCount, completedCount) {
+  const stdout = `{"pending":${pendingCount},"completed":${completedCount}}\n`;
+  assert.deepEqual(await summarize(), { code: 0, stdout, stderr: "" });
+}
+
+function editQueue(sql, ...values) {
+  const db = new DatabaseSync(join(dir, database));
+  try {
+    db.prepare(sql).run(...values);
+  } finally {
+    db.close();
+  }
+}
+
+test("summary counts each export once across repeated pickup", async () => {
+  for (const id of ["zulu", "alpha"]) {
+    assertReply(await run("request", id, "2026-11"), { ...pending, id });
+  }
+  await assertSummary(2, 0);
+  await assertSummary(2, 0);
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assertReply(await run("work", "alpha"), { ...succeeded, id: "alpha" });
+    await assertSummary(1, 1);
+  }
+  assertReply(await run("request", "alpha", "2026-11"), { ...succeeded, id: "alpha" });
+  await assertSummary(1, 1);
+
+  assertReply(await run("work-next"), { ...succeeded, id: "zulu" });
+  await assertSummary(0, 2);
+  assertReply(await run("work-next"), { status: "idle" });
+  await assertSummary(0, 2);
+});
+
+test("summary reports zeros for an empty queue", async () => {
+  assertReply(await run("request", "november", "2026-11"), pending);
+  editQueue("DELETE FROM exports");
+  await assertSummary(0, 0);
+});
+
+test("summary rejects a partially completed record", async () => {
+  assertReply(await run("request", "november", "2026-11"), pending);
+  assertReply(await run("work", "november"), succeeded);
+  assertReply(await run("request", "december", "2026-12"), { ...pending, id: "december", month: "2026-12" });
+  await assertSummary(1, 1);
+
+  const { stdout: csv } = await run("csv", "november");
+  const { rows, bytes, sha256 } = succeeded;
+  const complete = { rows, bytes, sha256, csv };
+  const empty = { rows: null, bytes: null, sha256: null, csv: null };
+  const save = (result) =>
+    editQueue(
+      "UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = 'november'",
+      result.rows,
+      result.bytes,
+      result.sha256,
+      result.csv,
+    );
+
+  // Each result column in turn is the only one missing, then the only one saved.
+  for (const column of Object.keys(complete)) {
+    for (const partial of [
+      { ...complete, [column]: null },
+      { ...empty, [column]: complete[column] },
+    ]) {
+      save(partial);
+      const result = await summarize();
+      assertFailure(result, 1, /^Failed: /);
+      assert.doesNotMatch(result.stderr, /november|december|2026-1[12]|alice/, "exposed export data");
+    }
+  }
+
+  save(complete);
+  await assertSummary(1, 1);
+});
+
+test("summary without a queue or with extra arguments creates nothing", async () => {
+  assertFailure(await run("summary"), 1, /Cannot read the export queue/);
+  for (const extra of ["november", "--force"]) {
+    assertFailure(await run("summary", extra), 2, /Unexpected arguments/);
+  }
+  assert.deepEqual(readdirSync(dir), []);
 });
