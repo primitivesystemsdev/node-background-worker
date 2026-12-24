@@ -174,7 +174,7 @@ Start at the template root in a terminal or VS Code with Node 24.24+ on 24.x and
 **Try a TypeScript example.** npm downloads the CLI on first use. It creates `invoice-worker/` without running the report. If the folder already exists, setup stops without changing it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --example
 ```
 
 Inspect `invoice-worker/report.mts`, `invoice-worker/sample.json` and `invoice-worker/first-job/job.json`. The CLI prints `cd invoice-worker` to save a request on disk. For a temporary check, stay at the template root. Choose **Tasks: Run Task → Worker: Test the invoice example** or run
@@ -188,14 +188,16 @@ After you confirm, expect a receipt and `{"count":3,"total":250}` for three amou
 **Use your function.** Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/sample.json) into those paths. If you don't already have `first-job/`, create it from the project root with npm.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --from ./src/report.ts#buildReport
 ```
 
 Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Expect `"p95Ms":260` from the latency report.
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts the unmodified pair from 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0 or 0.8.1. It uses a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/62689c1b7e085c18b6865fe89cb8e45547acc044/examples/first-job.md) to keep the result on disk.
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts the unmodified pair from 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0 or 0.10.0. It uses a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/8b3fc1c149f7606520a6330b7af550b8c6254f6b/examples/first-job.md) to keep the result on disk.
 
-Keep the original files for existing queues. Run them with Node 24.24+ on 24.x. To inspect a queue created with 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0 or 0.8.1, run `node first-job/worker.mjs pending` in the directory that contains `first-job/` (`invoice-worker/` for the invoice example). If the oldest request keeps failing, `node first-job/worker.mjs work-next --id report-2` runs just the chosen request. Replace `report-2` with an ID you reviewed. The earlier request stays pending.
+**Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/8b3fc1c149f7606520a6330b7af550b8c6254f6b/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
+
+Keep the original files for existing queues. Run them with Node 24.24+ on 24.x. To inspect a queue created with 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0 or 0.10.0, run `node first-job/worker.mjs pending` in the directory that contains `first-job/` (`invoice-worker/` for the invoice example). If the oldest request keeps failing, `node first-job/worker.mjs work-next --id report-2` runs just the chosen request. Replace `report-2` with an ID you reviewed. The earlier request stays pending.
 
 ## Add the worker to an existing app with shadcn
 

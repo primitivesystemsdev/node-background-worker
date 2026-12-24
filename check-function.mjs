@@ -2,22 +2,24 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { lstatSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
 
 // Match the two SHA-256 digests as a pair before importing either file.
 // The first six releases below share the same JSON checker.
 const originalChecker = "de287e71ac09f3e6176ba733eff519a80a939071dd4144ecf9399ef14d617088";
+const runtimeChecker = "7c4a1e6e89f2dd5ac862432564758d16fb3fbf56ed7903412494c3520d86c93d";
+const separateStateWorker = "ae1526ce07254769ffec2e521a102a02c8041a0b0a15cf8e6c0aad1b00b6b46b";
 const checkerByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", originalChecker], // 0.2.0
   ["5df6a1210e60d0b71de208462bbcc47228a2d07a78ea9e7efeeefeef348c8b47", originalChecker], // 0.2.1
   ["047bf4f4e43b18dc12e764805a8ea0cbefa925ae8f3bfa87a4784e40a07eac36", originalChecker], // 0.6.0, 0.6.1, 0.7.0
   ["f892e3ceb71cbcbb3703c8ebe5cab7cbb22084caaf977cfe65bd951c92e77843", originalChecker], // 0.8.0
-  // 0.8.1 uses a new JSON checker with the runtime check.
-  ["055aa402f6fc02fbe713bdf355e10732fc3477ab47f5f4f1f3837d9760218178",
-   "7c4a1e6e89f2dd5ac862432564758d16fb3fbf56ed7903412494c3520d86c93d"],
+  ["055aa402f6fc02fbe713bdf355e10732fc3477ab47f5f4f1f3837d9760218178", runtimeChecker], // 0.8.1
+  ["97dd1e9e49d8fd09319dbc22d95c4a3388e15eb0d583083299d769889e8f433a", runtimeChecker], // 0.9.0
+  [separateStateWorker, runtimeChecker], // 0.10.0
 ]);
 
 function read(file) {
@@ -46,7 +48,7 @@ async function check() {
     assert(process.argv.length === 2 || invoice);
     assert.equal(process.cwd(), import.meta.dirname);
     step = invoice
-      ? "Check invoice-worker/ and its sample.json. For a fresh setup, see first-worker@0.8.1 in README.md."
+      ? "Check invoice-worker/ and its sample.json. For a fresh setup, see first-worker@0.10.0 in README.md."
       : "See “Test your own function” in README.md. Use sample.json and first-job/ from --init --from.";
     const root = invoice ? join(process.cwd(), "invoice-worker") : process.cwd();
     const queue = join(root, "first-job");
@@ -57,17 +59,21 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker together from first-worker 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0 or 0.8.1.";
+    step = "Use the unmodified worker and JSON checker together from first-worker 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0 or 0.10.0.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
-    const expectedChecker = checkerByWorker.get(hash("sha256", worker));
+    const workerHash = hash("sha256", worker);
+    const expectedChecker = checkerByWorker.get(workerHash);
     assert(expectedChecker);
     assert.equal(hash("sha256", checker), expectedChecker);
     writeFileSync(join(dir, "worker.mjs"), worker);
     writeFileSync(join(dir, "check-job-input.mjs"), checker);
     const { describeJob } = await import(pathToFileURL(join(dir, "worker.mjs")));
     step = "Review job.json, the export path and the entry digest.";
-    assert.deepEqual(job, describeJob(root, job.spec));
+    const expected = describeJob(root, job.spec);
+    const separate = workerHash === separateStateWorker && job.state === "separate";
+    if (separate) Object.assign(expected, { state: "separate", queue: "first-job" });
+    assert.deepEqual(job, expected);
     if (invoice) {
       assert.equal(job.spec, "./report.mts#buildReport");
       process.stderr.write("Project invoice-worker/\n");
@@ -77,13 +83,18 @@ async function check() {
       process.exitCode = 2;
       return;
     }
+    // A separate queue is bound to its folder name. Prepare only the disposable copy.
+    if (separate) {
+      mkdirSync(join(dir, "state"), { mode: 0o700 });
+      job.queue = basename(dir);
+    }
     writeFileSync(join(dir, "job.json"), JSON.stringify(job));
 
     const id = "sample";
     function run(action) {
       step = `Could not verify ${action}. Check the input, plain Node imports and unexpected output.`;
       const args = ["worker.mjs", action];
-      if (action !== "work-next") args.push(id);
+      if (action !== "work-next" && action !== "prepare-state") args.push(id);
       const child = spawnSync(process.execPath, args, {
         cwd: dir, env: {}, timeout: 30_000, encoding: "utf8",
         input: action === "request" ? input : undefined,
@@ -95,6 +106,7 @@ async function check() {
       return value;
     }
 
+    if (separate) assert.deepEqual(run("prepare-state"), { status: "prepared" });
     const pending = run("request");
     assert.deepEqual(pending, { id, status: "pending" });
     assert.deepEqual(run("status"), pending);
