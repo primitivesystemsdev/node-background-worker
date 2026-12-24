@@ -26,6 +26,8 @@ node first-export/app.mjs work november
 
 The first `work` saves 100,000 rows. The second returns the same receipt with `succeeded`, 2,377,880 bytes and the same SHA-256. Both commands leave older requests alone. Keep `first-export/first-export.sqlite` private.
 
+Have an app already? [Return the CSV from a request handler](#return-the-csv-from-a-node-app).
+
 When every pending request is ready to run, [pick up the oldest one](first-export/README.md#find-a-request-after-the-app-stops) without knowing its ID.
 
 **Prefer npm?** [Try the demo in a pinned checkout](INSTALL.md) or run `npm run csv:request` in your copy. In a new terminal at the same root, run `npm run csv:status` and `npm run csv:finish`. These scripts use the demo ID `demo-november`.
@@ -57,8 +59,10 @@ directory. Start Node in the app root. If that root has a
 `first-export.sqlite` file, stop and check which queue holds your requests.
 
 Save these helpers as `report.mjs` in your app root. In your POST handler,
-persist the approved ID and month and return the response from `startExport`.
-On each GET, check access to the saved request before calling `readExport`.
+save the approved ID and month together and call `startExport` once. Use
+a fresh ID for a different month. On each GET, check access and pass the
+pair from your app's saved record to `readExport`. Calling `csvResponse(id)`
+alone doesn't check which month was approved.
 
 ```js
 import { requestCsv, csvResponse } from "./first-export/app.mjs";
@@ -71,13 +75,17 @@ export async function startExport({ id, month }) {
   });
 }
 
-export function readExport({ id }) {
-  return csvResponse(id);
+export function readExport({ id, month }) {
+  return csvResponse(id, { month });
 }
 ```
 
-Try `{ id: "weekly", month: "2026-11" }`. Before pickup, `readExport` returns
-202. From the same app root in another terminal, start one foreground worker.
+Try `{ id: "weekly", month: "2026-11" }`. If the POST reply is lost, call
+`readExport` with that same record. Expect 202 while pending. A different
+saved month returns 409 without a receipt or download. On 409 or a failed
+read, stop and check the original queue and approval before retrying.
+
+From the same app root in another terminal, start one foreground worker.
 
 ```sh
 node first-export/app.mjs serve
