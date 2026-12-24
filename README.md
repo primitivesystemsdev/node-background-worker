@@ -10,6 +10,8 @@ The CSV example runs locally with Node.js and SQLite. You don't need a queue ser
 
 Choose **Use this template → Create a new repository** and clone your copy. Open a terminal in the folder containing `first-export/`. Use Node 24.24+ on 24.x for this template and the optional SDK walkthrough. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed. The [dev container](.devcontainer/devcontainer.json) starts no worker.
 
+**Using VS Code?** In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**. It finishes a 100,000-row export in a temporary queue, checks the file and removes the queue. No setup needed. From the terminal, run `node --test first-export/demo.test.mjs`.
+
 Save a request for November. Use your own ID in place of `november` if you like.
 
 ```sh
@@ -32,9 +34,9 @@ When every pending request is ready to run, [pick up the oldest one](first-expor
 
 **Prefer npm?** [Try the demo in a pinned checkout](INSTALL.md) or run `npm run csv:request` in your copy. In a new terminal at the same root, run `npm run csv:status` and `npm run csv:finish`. These scripts use the demo ID `demo-november`.
 
-For an editable TypeScript example, [try the invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.15.1+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/docs/first-worker.md#start-without-a-function).
+For an editable TypeScript example, [try a stock forecast or invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.15.1+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/386a4e811ffeb115ece5e906d2cc1717f09724af/docs/first-worker.md#start-without-a-function).
 
-**Using VS Code?** Choose **Tasks: Run Task** and select **Worker: Run November and check replay**. This runs the named request twice and shows the saved result on the second run. Choose **Worker: Run offline tests** to exercise two workers racing to finish the same request.
+**To save a request in this checkout**, choose **Tasks: Run Task** and select **Worker: Run November and check replay**. This runs the named request twice and shows the saved result on the second run. Choose **Worker: Run offline tests** to exercise two workers racing to finish the same request.
 
 **Using Turborepo?** [Import the worker as an npm workspace](first-export/README.md#add-the-worker-to-a-turborepo) and check the saved request with three uncached tasks.
 
@@ -179,33 +181,53 @@ are rejected.
 
 Start at the template root in a terminal or VS Code with Node 24.24+ on 24.x and npm 11. Use trusted code without logging or side effects. Review the entry, its dependencies and `job.json`. Check the displayed export and SHA-256 before typing `yes` to run with your permissions.
 
-**Try a TypeScript example.** npm downloads the CLI on first use. It creates `invoice-worker/` without running the report. If the folder already exists, setup stops without changing it.
+**Choose one example.** npm downloads the CLI on first use. Setup creates a folder without running the calculation. Stop if the folder already exists. Review the files there, then run the check from the template root.
+
+**Stock forecast** · Simulate 10,000 months with 350 units in stock.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --forecast
 ```
 
-Inspect `invoice-worker/report.mts`, `invoice-worker/sample.json` and `invoice-worker/first-job/job.json`. The CLI prints `cd invoice-worker` to save a request on disk. For a temporary check, stay at the template root. Choose **Tasks: Run Task → Worker: Test the invoice example** or run
+Inspect `forecast.ts`, `sample.json`, `package.json` and `first-job/job.json` inside `forecast-worker/`. Choose **Worker: Test the stock forecast** in VS Code or run `node check-function.mjs --forecast`. Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`.
+
+**Invoices** · Total three amounts in cents.
 
 ```sh
-node check-function.mjs --invoice
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --example
 ```
 
-After you confirm, expect a receipt and `{"count":3,"total":250}` for three amounts in cents. The check leaves any root `first-job/` alone. To keep the result across restarts, follow the CLI’s `demo-1` steps inside `invoice-worker/`.
+Inspect `report.mts`, `sample.json` and `first-job/job.json` inside `invoice-worker/`. Choose **Worker: Test the invoice example** or run `node check-function.mjs --invoice`. Expect `{"count":3,"total":250}`.
 
-**Use your function.** Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/sample.json) into those paths. If you don't already have `first-job/`, create it from the project root with npm.
+Both checks discard the test queue. To **keep** a result, follow the CLI’s `demo-1` steps in the generated folder. [Stage the forecast locally](https://github.com/primitivesystemsdev/examples/blob/386a4e811ffeb115ece5e906d2cc1717f09724af/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) only after that saved request succeeds.
+
+**Use your function.** Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/386a4e811ffeb115ece5e906d2cc1717f09724af/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/386a4e811ffeb115ece5e906d2cc1717f09724af/examples/own-function/sample.json) into those paths. If you don't already have `first-job/`, create it from the project root with npm.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --from ./src/report.ts#buildReport
 ```
 
 Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Expect `"p95Ms":260` from the latency report.
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts the unmodified pair from 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0, 0.10.0 or 0.11.0. It uses a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/8b3fc1c149f7606520a6330b7af550b8c6254f6b/examples/first-job.md) to keep the result on disk.
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts the unmodified pair from 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 or 0.14.0. It uses a temporary SQLite database. Separate processes save, finish and reopen the request. The check verifies the receipt and replay, prints the result and removes the temporary directory. Existing requests stay put. Keep the JSON input and result within 256 KiB each and each step under 30 seconds. [Run the worker manually](https://github.com/primitivesystemsdev/examples/blob/386a4e811ffeb115ece5e906d2cc1717f09724af/examples/first-job.md) to keep the result on disk.
 
-**Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/8b3fc1c149f7606520a6330b7af550b8c6254f6b/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
+**Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/386a4e811ffeb115ece5e906d2cc1717f09724af/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
 
-Keep the original files for existing queues. Run them with Node 24.24+ on 24.x. To inspect a queue created with 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0, 0.10.0 or 0.11.0, run `node first-job/worker.mjs pending` in the directory that contains `first-job/` (`invoice-worker/` for the invoice example). If the oldest request keeps failing, `node first-job/worker.mjs work-next --id report-2` runs just the chosen request. Replace `report-2` with an ID you reviewed. The earlier request stays pending.
+### Did my request save?
+
+Keep existing queues with their original files on Node 24.24+ on 24.x. With first-worker 0.11.0 through 0.14.0, open the directory containing the original `first-job/`. Use the original ID and exact input bytes. For the sample, run
+
+```sh
+node first-job/worker.mjs confirm demo-1 < sample.json
+```
+
+This reads without submitting. Check the JSON before continuing. **A conflict exits with code 0.** Never chain this command to a pickup.
+
+- `pending` — If you approve the calculation and no worker is running, run `node first-job/worker.mjs work-next --id demo-1`. Other IDs stay pending.
+- `succeeded` — Read the saved answer with `node first-job/worker.mjs result demo-1`.
+- Conflict or error — Stop. Check the original queue, code and input before deciding what to do. Don't resubmit automatically.
+
+For earlier workers, keep using their generated instructions. From 0.2.1, `node first-job/worker.mjs pending` lists waiting IDs. It cannot confirm matching input.
 
 ## Add the worker to an existing app with shadcn
 

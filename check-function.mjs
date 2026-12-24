@@ -14,6 +14,7 @@ const runtimeChecker = "7c4a1e6e89f2dd5ac862432564758d16fb3fbf56ed7903412494c352
 const volumeWorkers = new Set([
   "ae1526ce07254769ffec2e521a102a02c8041a0b0a15cf8e6c0aad1b00b6b46b", // 0.10.0
   "fdad2c63866ca7fc1da8e1e9b18e506697fc80a27bcf1e501777aabbf53a1d71", // 0.11.0
+  "80c7b8de4743653bf03173909e88940b065060563bf868364fd062e1ab824026", // 0.12.0, 0.13.0, 0.14.0
 ]);
 const checkerByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", originalChecker], // 0.2.0
@@ -44,16 +45,18 @@ async function confirm({ spec, sha256 }) {
 }
 
 async function check() {
-  let step = "Run node check-function.mjs [--invoice] from the project root.";
+  let step = "Run node check-function.mjs [--invoice | --forecast] from the project root.";
   let dir;
   try {
-    const invoice = process.argv.length === 3 && process.argv[2] === "--invoice";
-    assert(process.argv.length === 2 || invoice);
+    const option = process.argv[2];
+    assert(process.argv.length === 2 ||
+      (process.argv.length === 3 && (option === "--invoice" || option === "--forecast")));
+    const project = option && `${option.slice(2)}-worker`;
     assert.equal(process.cwd(), import.meta.dirname);
-    step = invoice
-      ? "Check invoice-worker/ and its sample.json. For a fresh setup, see first-worker@0.10.0 in README.md."
+    step = project
+      ? `Check ${project}/ and its sample.json. For a fresh setup, see first-worker@0.14.0 in README.md.`
       : "See “Test your own function” in README.md. Use sample.json and first-job/ from --init --from.";
-    const root = invoice ? join(process.cwd(), "invoice-worker") : process.cwd();
+    const root = project ? join(process.cwd(), project) : process.cwd();
     const queue = join(root, "first-job");
     assert(lstatSync(root).isDirectory() && lstatSync(queue).isDirectory());
     const input = read(join(root, "sample.json"));
@@ -62,7 +65,7 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker together from first-worker 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0, 0.10.0 or 0.11.0.";
+    step = "Use the unmodified worker and JSON checker together from first-worker 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 or 0.14.0.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);
@@ -77,9 +80,9 @@ async function check() {
     const separate = volumeWorkers.has(workerHash) && job.state === "separate";
     if (separate) Object.assign(expected, { state: "separate", queue: "first-job" });
     assert.deepEqual(job, expected);
-    if (invoice) {
-      assert.equal(job.spec, "./report.mts#buildReport");
-      process.stderr.write("Project invoice-worker/\n");
+    if (project) {
+      assert.equal(job.spec, option === "--forecast" ? "./forecast.ts#forecast" : "./report.mts#buildReport");
+      process.stderr.write(`Project ${project}/\n`);
     }
     if (!await confirm(job)) {
       console.error("Cancelled before running the function.");
