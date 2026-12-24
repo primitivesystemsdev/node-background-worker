@@ -12,6 +12,8 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 Choose **Use this template → Create a new repository** and clone your copy. Open a terminal in the folder containing `first-export/`. Use Node 24.24+ on 24.x for this template and the optional SDK walkthrough. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed. The [dev container](.devcontainer/devcontainer.json) starts no worker.
 
+Using Plop? [Add a CSV worker to your generator menu](PLOP.md) and resume the saved export in a new terminal.
+
 **Using VS Code?** In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**. It finishes a 100,000-row export in a temporary queue, checks the file and removes the queue. No setup needed. From the terminal, run `node --test first-export/demo.test.mjs`.
 
 Save a request for November. Use your own ID in place of `november` if you like.
