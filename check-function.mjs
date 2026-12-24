@@ -15,6 +15,8 @@ const volumeWorkers = new Set([
   "ae1526ce07254769ffec2e521a102a02c8041a0b0a15cf8e6c0aad1b00b6b46b", // 0.10.0
   "fdad2c63866ca7fc1da8e1e9b18e506697fc80a27bcf1e501777aabbf53a1d71", // 0.11.0
   "80c7b8de4743653bf03173909e88940b065060563bf868364fd062e1ab824026", // 0.12.0, 0.13.0, 0.14.0
+  "af8c9b4a2fd9d5f3e4cf8d85798387161618e8e96ae7b26aa801230fa2cf37de", // 0.15.0, 0.15.1, 0.16.0
+  "fed60a58e434c4bbc5787ea019d1718fe5b1243012f8ea3697593a775c2758a4", // 0.17.0, 0.18.0
 ]);
 const checkerByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", originalChecker], // 0.2.0
@@ -54,7 +56,7 @@ async function check() {
     const project = option && `${option.slice(2)}-worker`;
     assert.equal(process.cwd(), import.meta.dirname);
     step = project
-      ? `Check ${project}/ and its sample.json. For a fresh setup, see first-worker@0.14.0 in README.md.`
+      ? `Check ${project}/ and its sample.json. For a fresh setup, see README.md.`
       : "See “Test your own function” in README.md. Use sample.json and first-job/ from --init --from.";
     const root = project ? join(process.cwd(), project) : process.cwd();
     const queue = join(root, "first-job");
@@ -65,7 +67,7 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker together from first-worker 0.2.0, 0.2.1, 0.6.0, 0.6.1, 0.7.0, 0.8.0, 0.8.1, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 or 0.14.0.";
+    step = "Use the unmodified worker and JSON checker from the same release. See supported versions in README.md.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);
