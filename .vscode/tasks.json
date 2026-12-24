@@ -11,6 +11,21 @@
   },
   "tasks": [
     {
+      "label": "Worker: Try a CSV after restart",
+      "detail": "Use Node 24.24+ on 24.x to finish a sample export in a temporary queue. No install.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "--test",
+        "first-export/demo.test.mjs"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "inAgents": true,
+      "problemMatcher": []
+    },
+    {
       "label": "Worker: Run offline tests",
       "detail": "Checks the worker locally. No network or packages.",
       "type": "process",
@@ -114,6 +129,26 @@
       "args": [
         "check-function.mjs",
         "--invoice"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "focus": true,
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Test the stock forecast",
+      "detail": "Confirm forecast-worker/forecast.ts and run 10,000 simulated months in a fresh queue.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "check-function.mjs",
+        "--forecast"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
