@@ -35,12 +35,17 @@
           "target": "~/first-export/demo.mjs"
         },
         {
+          "path": "first-export/save-csv.mjs",
+          "type": "registry:file",
+          "target": "~/first-export/save-csv.mjs"
+        },
+        {
           "path": "first-export/app.mjs",
           "type": "registry:file",
           "target": "~/first-export/app.mjs"
         }
       ],
-      "docs": "From the app root on Node 24.24+ (24.x), try node first-export/demo.mjs. For your own ID, run node first-export/app.mjs request report-1 2026-11. In another terminal run node first-export/app.mjs work report-1 and then node first-export/app.mjs status report-1. Use app.mjs here. Running worker.mjs directly from the root can create a separate, unignored database. Keep first-export/first-export.sqlite private."
+      "docs": "From the app root on Node 24.24+ (24.x), try node first-export/demo.mjs. For your own ID, run node first-export/app.mjs request report-1 2026-11. In another terminal run node first-export/app.mjs work report-1 and then node first-export/app.mjs status report-1 2026-11. To save a finished report on macOS or Linux, run node first-export/app.mjs save report-1 2026-11 report.csv. Use a new filename in first-export/. Running worker.mjs directly from the root can create a separate, unignored database. Keep first-export/first-export.sqlite private."
     },
     {
       "name": "first-export-nx",

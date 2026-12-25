@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
 import { once } from "node:events";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
@@ -18,7 +18,7 @@ function install(t) {
   const root = mkdtempSync(join(tmpdir(), "csv-app-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "first-export"));
-  for (const name of ["worker.mjs", "demo.mjs", "app.mjs"]) {
+  for (const name of ["worker.mjs", "save-csv.mjs", "demo.mjs", "app.mjs"]) {
     copyFileSync(new URL(name, import.meta.url), join(root, "first-export", name));
   }
   function run(...args) {
@@ -139,6 +139,82 @@ test("a restarted app serves a saved CSV only after the worker finishes", t => {
   assert.equal(changed.status, 1);
   assert.match(changed.stderr, /CSV does not match/);
   assert.equal(changed.stdout, "");
+});
+
+test("save publishes a finished CSV once, inside first-export", t => {
+  const { root, run } = install(t);
+  const app = (...args) => run("first-export/app.mjs", ...args);
+  const files = () => readdirSync(join(root, "first-export")).sort();
+  const refused = (...args) => {
+    const before = files();
+    const result = app("save", ...args);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.notEqual(result.stderr, "");
+    assert.deepEqual(files(), before);
+  };
+  const other = reply(app("request", "other", "2026-12"));
+  const pending = reply(app("request", "weekly", "2026-11"));
+  refused("weekly", "2026-11", "november.csv");
+  assert.deepEqual(reply(app("status", "weekly")), pending);
+
+  const done = reply(app("work", "weekly"));
+  refused("weekly", "2026-12", "november.csv");
+  writeFileSync(join(root, "first-export", "taken.csv"), "keep\n");
+  refused("weekly", "2026-11", "taken.csv");
+  assert.equal(readFileSync(join(root, "first-export", "taken.csv"), "utf8"), "keep\n");
+
+  // Build the expected file here so the check does not rely on the worker.
+  const expected = "account,month,row,total_cents\n" +
+    Array.from({ length: 100_000 }, (_, i) => `alice,2026-11,${i},${(17 * i) % 997}\n`).join("");
+  const before = files();
+  assert.deepEqual(reply(app("save", "weekly", "2026-11", "november.csv")), {
+    id: "weekly", month: "2026-11", status: "saved",
+    rows: 100_000, bytes: 2_377_880, sha256: hash("sha256", expected), file: "november.csv",
+  });
+  assert.ok(readFileSync(join(root, "first-export", "november.csv")).equals(Buffer.from(expected)));
+  assert.deepEqual(files(), [...before, "november.csv"].sort());
+  assert.deepEqual(readdirSync(root), ["first-export"]);
+  assert.deepEqual(reply(app("status", "weekly")), done);
+  assert.deepEqual(reply(app("status", "other")), other);
+});
+
+test("save rejects a wrong cwd, an ambiguous root and other argument shapes", t => {
+  const { root, run } = install(t);
+  const elsewhere = install(t);
+  // Both queues hold a finished export, so only the app's checks can stop a save.
+  for (const copy of [run, elsewhere.run]) {
+    reply(copy("first-export/app.mjs", "request", "weekly", "2026-11"));
+    reply(copy("first-export/app.mjs", "work", "weekly"));
+  }
+  const save = (cwd, ...args) => spawnSync(process.execPath,
+    [join(root, "first-export", "app.mjs"), "save", ...args],
+    { cwd, env: {}, encoding: "utf8", timeout: 20_000 });
+  const csvs = () => [root, elsewhere.root].flatMap(dir =>
+    readdirSync(dir, { recursive: true }).filter(name => name.endsWith(".csv")));
+  const valid = ["weekly", "2026-11", "november.csv"];
+
+  for (const args of [[], ["--help"], valid.slice(0, 1), valid.slice(0, 2), [...valid, "extra"]]) {
+    const result = save(root, ...args);
+    assert.ok([1, 2].includes(result.status), `save ${args.join(" ")}: ${result.status}`);
+    assert.equal(result.stdout, "");
+  }
+  for (const cwd of [join(root, "first-export"), elsewhere.root]) {
+    const result = save(cwd, ...valid);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /app root/);
+    assert.equal(result.stdout, "");
+  }
+  assert.deepEqual(csvs(), []);
+
+  reply(run("first-export/worker.mjs", "request", "older", "2026-10"));
+  const before = readFileSync(join(root, "first-export.sqlite"));
+  const ambiguous = save(root, ...valid);
+  assert.equal(ambiguous.status, 1);
+  assert.match(ambiguous.stderr, /app root/);
+  assert.equal(ambiguous.stdout, "");
+  assert.deepEqual(csvs(), []);
+  assert.deepEqual(readFileSync(join(root, "first-export.sqlite")), before);
 });
 
 test("serve reports a missing worker before the first request", t => {

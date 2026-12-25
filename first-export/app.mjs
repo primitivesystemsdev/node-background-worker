@@ -23,18 +23,25 @@ async function worker(args) {
     if (!existsSync(resolve(cwd, "worker.mjs"))) throw Error("Missing first-export/worker.mjs.");
     return '{"status":"idle"}\n';
   }
+  const save = args[0] === "save"; // Only the terminal can save a file.
   try {
-    const { stdout } = await execute(process.execPath, ["worker.mjs", ...args], {
+    const command = save ? ["save-csv.mjs", ...args.slice(1)] : ["worker.mjs", ...args];
+    const { stdout } = await execute(process.execPath, command, {
       cwd, env: {}, timeout: 15_000, maxBuffer: 4 * 1024 * 1024,
     });
     return stdout;
   } catch (error) {
+    if (save && error.code === 2) {
+      throw Object.assign(Error("Check the ID, YYYY-MM month and filename. Run node first-export/save-csv.mjs --help for naming rules."), { exitCode: 2 });
+    }
     if (error.code === 2) throw Error("Check the request ID and YYYY-MM month.");
     if (error.stderr?.startsWith("Failed: No first-export.sqlite ") ||
+        error.stderr?.startsWith("Failed: No export has this ID.") ||
         error.stderr?.startsWith("Failed: No export has the ID ")) {
       throw Error("Cannot find this export here. Check the ID and first-export/first-export.sqlite in the original checkout.");
     }
     if (error.stderr?.startsWith("Failed: ")) throw Error(error.stderr.trim());
+    if (save) throw Error("Save not confirmed. Check first-export/save-csv.mjs and the output file in first-export/ before retrying.");
     throw Error("Check first-export/worker.mjs and the saved status before retrying.");
   }
 }
@@ -110,8 +117,9 @@ if (import.meta.main) {
   });
   const args = process.argv.slice(2);
   const loop = args.length === 1 && args[0] === "serve";
-  if (!loop && !["request", "status", "work", "csv"].includes(args[0])) {
-    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, serve or csv ID.");
+  const save = args.length === 4 && args[0] === "save";
+  if (!loop && !save && !["request", "status", "work", "csv"].includes(args[0])) {
+    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, serve, csv ID or save ID YYYY-MM OUTPUT.csv (new file in first-export/).");
     process.exitCode = 2;
   } else {
     const month = args[0] === "status" && args.length === 3 ? args.pop() : undefined;
@@ -123,7 +131,7 @@ if (import.meta.main) {
     });
     task.catch(error => {
       console.error(error.message);
-      process.exitCode = 1;
+      process.exitCode = error.exitCode ?? 1;
     });
   }
 }

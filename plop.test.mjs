@@ -24,7 +24,9 @@ test("the Plop action needs a new folder and an explicit yes", t => {
 
   generate({ create: true });
   const folder = join(root, "first-export");
-  assert.deepEqual(readFileSync(join(folder, "worker.mjs")), readFileSync(new URL("./first-export/worker.mjs", import.meta.url)));
+  for (const file of ["worker.mjs", "save-csv.mjs", "save-csv.test.mjs"]) {
+    assert.deepEqual(readFileSync(join(folder, file)), readFileSync(new URL(`./first-export/${file}`, import.meta.url)));
+  }
   assert.match(readFileSync(join(folder, ".gitignore"), "utf8"), /^first-export\.sqlite\*$/m);
   const queue = join(folder, "first-export.sqlite");
   writeFileSync(queue, "existing", { flag: "wx" });

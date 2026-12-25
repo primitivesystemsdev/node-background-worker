@@ -1,5 +1,6 @@
 first-export.sqlite*
 *.csv
+.save-csv-*.tmp
 node_modules/
 .env*
 .primitivectl/

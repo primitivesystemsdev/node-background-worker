@@ -3,7 +3,7 @@
   "type": "module",
   "engines": { "node": ">=24.24.0 <25" },
   "scripts": {
-    "test": "node --test worker.test.mjs",
+    "test": "node --test worker.test.mjs save-csv.test.mjs",
     "csv:request": "node demo.mjs --request-only",
     "csv:status": "node worker.mjs status demo-november",
     "csv:finish": "node demo.mjs --finish"

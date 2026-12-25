@@ -5,6 +5,7 @@ import { join } from "node:path";
 const files = [
   "LICENSE", "README.md", "package.json", "turbo.json",
   "app.mjs", "app.test.mjs", "worker.mjs", "worker.test.mjs", "demo.mjs", "demo.test.mjs",
+  "save-csv.mjs", "save-csv.test.mjs",
   "check-result.mjs", "check-result-sdk.mjs", "verify-job.mjs",
   "jobs/csv-export.json", "jobs/csv-export.ts",
 ];
