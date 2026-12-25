@@ -11,23 +11,27 @@ import { pathToFileURL } from "node:url";
 // The first six releases below share the same JSON checker.
 const originalChecker = "de287e71ac09f3e6176ba733eff519a80a939071dd4144ecf9399ef14d617088";
 const runtimeChecker = "7c4a1e6e89f2dd5ac862432564758d16fb3fbf56ed7903412494c3520d86c93d";
-const volumeWorkers = new Set([
-  "ae1526ce07254769ffec2e521a102a02c8041a0b0a15cf8e6c0aad1b00b6b46b", // 0.10.0
-  "fdad2c63866ca7fc1da8e1e9b18e506697fc80a27bcf1e501777aabbf53a1d71", // 0.11.0
-  "80c7b8de4743653bf03173909e88940b065060563bf868364fd062e1ab824026", // 0.12.0, 0.13.0, 0.14.0
-  "af8c9b4a2fd9d5f3e4cf8d85798387161618e8e96ae7b26aa801230fa2cf37de", // 0.15.0, 0.15.1, 0.16.0
-  "fed60a58e434c4bbc5787ea019d1718fe5b1243012f8ea3697593a775c2758a4", // 0.17.0 through 0.19.4
-  "a9dbfb2472b56ccf6fa05e2e4652ac8f56e11572f34376594eb98b4ecc7c41cb", // 0.20.0
-  "de1d775545bb9ef6c71ce0a7ddcf35b6cf7b13f934777611effb589f6dbb74ca", // 0.21.0
+const arrayInputChecker = "c023ce765318d9c9c2699186b90c00f7050c1778442f8fca429079f33e33426d";
+const sharedWorker = "de1d775545bb9ef6c71ce0a7ddcf35b6cf7b13f934777611effb589f6dbb74ca";
+const fileInputWorker = "62cccddf4d0fab5eaf88b11eb1e4e7682dc17260a1cc592293ea1f8b8f8168c8";
+const volumeWorkers = new Map([
+  ["ae1526ce07254769ffec2e521a102a02c8041a0b0a15cf8e6c0aad1b00b6b46b", [runtimeChecker]], // 0.10.0
+  ["fdad2c63866ca7fc1da8e1e9b18e506697fc80a27bcf1e501777aabbf53a1d71", [runtimeChecker]], // 0.11.0
+  ["80c7b8de4743653bf03173909e88940b065060563bf868364fd062e1ab824026", [runtimeChecker]], // 0.12.0, 0.13.0, 0.14.0
+  ["af8c9b4a2fd9d5f3e4cf8d85798387161618e8e96ae7b26aa801230fa2cf37de", [runtimeChecker]], // 0.15.0, 0.15.1, 0.16.0
+  ["fed60a58e434c4bbc5787ea019d1718fe5b1243012f8ea3697593a775c2758a4", [runtimeChecker]], // 0.17.0 through 0.19.4
+  ["a9dbfb2472b56ccf6fa05e2e4652ac8f56e11572f34376594eb98b4ecc7c41cb", [runtimeChecker]], // 0.20.0
+  [sharedWorker, [runtimeChecker, arrayInputChecker]], // 0.21.0 through 0.25.0
+  [fileInputWorker, [arrayInputChecker]], // 0.26.0
 ]);
-const checkerByWorker = new Map([
-  ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", originalChecker], // 0.2.0
-  ["5df6a1210e60d0b71de208462bbcc47228a2d07a78ea9e7efeeefeef348c8b47", originalChecker], // 0.2.1
-  ["047bf4f4e43b18dc12e764805a8ea0cbefa925ae8f3bfa87a4784e40a07eac36", originalChecker], // 0.6.0, 0.6.1, 0.7.0
-  ["f892e3ceb71cbcbb3703c8ebe5cab7cbb22084caaf977cfe65bd951c92e77843", originalChecker], // 0.8.0
-  ["055aa402f6fc02fbe713bdf355e10732fc3477ab47f5f4f1f3837d9760218178", runtimeChecker], // 0.8.1
-  ["97dd1e9e49d8fd09319dbc22d95c4a3388e15eb0d583083299d769889e8f433a", runtimeChecker], // 0.9.0
-  ...Array.from(volumeWorkers, digest => [digest, runtimeChecker]),
+const checkersByWorker = new Map([
+  ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", [originalChecker]], // 0.2.0
+  ["5df6a1210e60d0b71de208462bbcc47228a2d07a78ea9e7efeeefeef348c8b47", [originalChecker]], // 0.2.1
+  ["047bf4f4e43b18dc12e764805a8ea0cbefa925ae8f3bfa87a4784e40a07eac36", [originalChecker]], // 0.6.0, 0.6.1, 0.7.0
+  ["f892e3ceb71cbcbb3703c8ebe5cab7cbb22084caaf977cfe65bd951c92e77843", [originalChecker]], // 0.8.0
+  ["055aa402f6fc02fbe713bdf355e10732fc3477ab47f5f4f1f3837d9760218178", [runtimeChecker]], // 0.8.1
+  ["97dd1e9e49d8fd09319dbc22d95c4a3388e15eb0d583083299d769889e8f433a", [runtimeChecker]], // 0.9.0
+  ...volumeWorkers,
 ]);
 
 function read(file) {
@@ -69,13 +73,11 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker from the same release. See supported versions in README.md.";
+    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1 and 0.6.0 through 0.26.0.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);
-    const expectedChecker = checkerByWorker.get(workerHash);
-    assert(expectedChecker);
-    assert.equal(hash("sha256", checker), expectedChecker);
+    assert(checkersByWorker.get(workerHash)?.includes(hash("sha256", checker)));
     writeFileSync(join(dir, "worker.mjs"), worker);
     writeFileSync(join(dir, "check-job-input.mjs"), checker);
     const { describeJob } = await import(pathToFileURL(join(dir, "worker.mjs")));

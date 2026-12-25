@@ -160,6 +160,50 @@
         "panel": "dedicated"
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Worker: Save invoice request demo-1",
+      "detail": "Save the reviewed 0.26.0 sample once. Use Confirm if you already tried to save.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "first-job/worker.mjs",
+        "request",
+        "demo-1",
+        "--input-file",
+        "sample.json"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/invoice-worker"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Confirm invoice request demo-1",
+      "detail": "Check the stored ID and sample bytes without running the invoice. Stop on conflict.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "first-job/worker.mjs",
+        "confirm",
+        "demo-1",
+        "--input-file",
+        "sample.json"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/invoice-worker"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
     }
   ]
 }
