@@ -28,11 +28,13 @@ node worker.mjs work november
 
 The second worker finds a finished result. Both report 100,000 rows and 2,377,880 bytes. The SHA-256 for November 2026 is `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
 
-To save a copy, choose a new filename. In Bash or Zsh, the following command refuses to overwrite a regular file.
+To save a copy on macOS or Linux, choose a new filename in this directory.
 
 ```sh
-(set -C && node worker.mjs csv november > november.csv)
+node save-csv.mjs november 2026-11 november.csv
 ```
+
+The command checks the ID, month, byte count and SHA-256 before writing. It uses a hard link to put the complete CSV in place. A pending request leaves no empty file. An existing file stays untouched, even if empty. If the terminal closes during the save, check for `november.csv` before trying again. Keep the CSV and any leftover `.save-csv-*.tmp` files private.
 
 ## Check the backlog before picking a request
 

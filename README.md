@@ -32,6 +32,14 @@ node first-export/app.mjs work november
 
 The first `work` saves 100,000 rows. The second returns the same receipt with `succeeded`, 2,377,880 bytes and the same SHA-256. Both commands leave older requests alone. Keep `first-export/first-export.sqlite` private.
 
+On macOS or Linux, save the finished report as `first-export/november.csv`.
+
+```sh
+node first-export/app.mjs save november 2026-11 november.csv
+```
+
+Use a new filename. The command checks the month, size and SHA-256 before writing the file. A pending request leaves no empty CSV behind. If you lose the reply, check for the file before trying again.
+
 Have an app already? [Return the CSV from a request handler](#return-the-csv-from-a-node-app).
 
 To [count pending and completed requests](first-export/README.md#check-the-backlog-before-picking-a-request), run `(cd first-export && node worker.mjs summary)`. The command reads the queue and leaves each request in place.
@@ -63,7 +71,7 @@ To change the calculation, start with `buildExport`. Use a fresh ID after editin
 ## Return the CSV from a Node app
 
 Use a private, single-user app on the same machine with persistent disk.
-For an existing project, copy only `app.mjs`, `worker.mjs`, `.gitignore`
+For an existing project, copy `app.mjs`, `worker.mjs`, `save-csv.mjs`, `.gitignore`
 and `LICENSE` from [first-export](first-export) into a new `first-export/`
 directory. Start Node in the app root. If that root has a
 `first-export.sqlite` file, stop and check which queue holds your requests.
@@ -284,9 +292,9 @@ node first-export/demo.mjs
 
 Keep both checks. On an occupied path the CLI can write some files before asking about a conflict. Stop on a failure and inspect that directory. The [GitHub registry](https://ui.shadcn.com/docs/registry/github) uses the latest commit on the default branch. Append `#` and a reviewed full commit SHA to the item address to pin it.
 
-The CLI downloads six files into `first-export/` and adds no app scripts, dependencies or routes. The demo runs offline, processes only `demo-november` and checks the saved CSV against its receipt. Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
+The CLI downloads seven files into `first-export/` and adds no app scripts, dependencies or routes. The demo runs offline, processes only `demo-november` and checks the saved CSV against its receipt. Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
 
-To try a restart on a fresh install, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, switch terminals and run `node first-export/demo.mjs --finish` from the app root. It stops if the request is missing. Run `node --test first-export/worker.check.mjs` for the eight offline worker tests.
+To try a restart on a fresh install, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, switch terminals and run `node first-export/demo.mjs --finish` from the app root. It stops if the request is missing. Run `node --test first-export/worker.check.mjs` for the offline worker tests.
 
 For your own ID, use [app.mjs](first-export/app.mjs) from the app root. Running `worker.mjs` directly from there can create a separate `first-export.sqlite` outside the ignored folder. If you already have that file, stop and check both queues before continuing.
 
@@ -295,14 +303,14 @@ node first-export/app.mjs request weekly 2026-11
 node first-export/app.mjs status weekly
 ```
 
-In a second terminal, run `node first-export/app.mjs work weekly` from the same root. Check status again. Use the same ID and month if a reply goes missing.
+In a second terminal, run `node first-export/app.mjs work weekly` from the same root. Check status again. Use the same ID and month if a reply goes missing. After success on macOS or Linux, save a new file with `node first-export/app.mjs save weekly 2026-11 weekly.csv`.
 
 In a local Next.js Route Handler you can import `requestCsv` and `csvStatus` from the same file. After approval, `await requestCsv("weekly", "2026-11")` saves the request. Return 202 while pending. Use `await csvStatus("weekly")` to check progress. These helpers start a short Node process on the same machine and require persistent local disk. Keep this single-user example private. [The Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs) shows owner checks and private downloads.
 
 In this template checkout, check the source and registry before sharing changes.
 
 ```sh
-node --test first-export/worker.test.mjs first-export/demo.test.mjs first-export/app.test.mjs &&
+node --test first-export/worker.test.mjs first-export/save-csv.test.mjs first-export/demo.test.mjs first-export/app.test.mjs &&
 npx --ignore-scripts --yes shadcn@4.24.1 registry validate
 ```
 
