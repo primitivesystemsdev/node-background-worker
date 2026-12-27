@@ -15,6 +15,13 @@ async function worker(args) {
   if (import.meta.main && cwd !== import.meta.dirname) {
     throw Error("Run node first-export/app.mjs from the app root.");
   }
+  // A partial restore can leave a journal in either location. Check for
+  // the database last so a new writer can create it before its journal.
+  for (const database of ["first-export.sqlite", resolve(cwd, "first-export.sqlite")]) {
+    if (["-journal", "-wal", "-shm"].some(suffix => existsSync(database + suffix)) && !existsSync(database)) {
+      throw Error("Found SQLite files without first-export.sqlite. Keep the files together and find the original queue.");
+    }
+  }
   if (existsSync("first-export.sqlite")) {
     throw Error("Found first-export.sqlite in the app root. Check both queues before continuing.");
   }
