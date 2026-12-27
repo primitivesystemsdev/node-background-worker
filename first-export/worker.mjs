@@ -50,11 +50,19 @@ export function buildCsv(month, rows) {
   return buildExport(month, rows).csv;
 }
 
+// The worker writes all four fields together. A partial restore is neither
+// a job to run nor a finished result. Check presence without loading the CSV.
+const pendingResult = "sha256 IS NULL AND csv IS NULL AND rows IS NULL AND bytes IS NULL";
+const completeResult = "sha256 IS NOT NULL AND csv IS NOT NULL AND rows IS NOT NULL AND bytes IS NOT NULL";
+
 function readStatus(db, id) {
-  const saved = db.prepare("SELECT month, rows, bytes, sha256 FROM exports WHERE id = ?").get(id);
+  const saved = db.prepare(`SELECT month, rows, bytes, sha256,
+    ${pendingResult} AS pending, ${completeResult} AS completed
+    FROM exports WHERE id = ?`).get(id);
   if (!saved) throw Error(`No export has the ID ${id} in this queue. Check the original directory and ID. Do not resubmit to recover a reply.`);
   const { month, rows, bytes, sha256 } = saved;
-  if (sha256 === null) return { id, month, status: "pending" };
+  if (saved.pending) return { id, month, status: "pending" };
+  if (!saved.completed) throw Error("The saved export is incomplete. Keep the files and check the original queue.");
   return { id, month, status: "succeeded", rows, bytes, sha256 };
 }
 
@@ -74,14 +82,15 @@ function finishExport(db, id) {
   // Two workers can both get this far. The first commit wins and the other
   // changes nothing, so the work may repeat but only one result is saved.
   db.prepare(
-    "UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = ? AND sha256 IS NULL",
+    `UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = ? AND ${pendingResult}`,
   ).run(rows, Buffer.byteLength(csv), sha256, csv, id);
 }
 
 // Selection does not reserve the row. If two workers pick the same ID,
 // finishExport still saves only one result.
 function nextPendingId(db) {
-  return db.prepare("SELECT id FROM exports WHERE sha256 IS NULL ORDER BY rowid LIMIT 1").get()?.id;
+  // Let readStatus stop on an incomplete export before we run a later job.
+  return db.prepare(`SELECT id FROM exports WHERE NOT (${completeResult}) ORDER BY rowid LIMIT 1`).get()?.id;
 }
 
 function readCsv(db, id) {
@@ -114,8 +123,8 @@ function run(command, id, month) {
     if (command === "summary") {
       // Count one snapshot. A partial export must not look like a finished one.
       const totals = db.prepare(`SELECT
-        count(*) FILTER (WHERE sha256 IS NULL AND csv IS NULL AND rows IS NULL AND bytes IS NULL) AS pending,
-        count(*) FILTER (WHERE sha256 IS NOT NULL AND csv IS NOT NULL AND rows IS NOT NULL AND bytes IS NOT NULL) AS completed
+        count(*) FILTER (WHERE ${pendingResult}) AS pending,
+        count(*) FILTER (WHERE ${completeResult}) AS completed
         FROM exports WHERE id IS NOT NULL AND month IS NOT NULL
         HAVING pending + completed = (SELECT count(*) FROM exports)`).get();
       if (!totals) throw Error("Inconsistent queue.");

@@ -12,17 +12,35 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **Restoring a backup?** If you find `first-export.sqlite-journal`, `first-export.sqlite-wal` or `first-export.sqlite-shm` without `first-export.sqlite`, stop. Keep the files together and locate the original queue or a consistent backup. An empty directory can still start a new queue.
 
+**An export takes 90 seconds and the request times out in 10.** [Check whether one machine fits](https://primitivesystemsdev.github.io/examples/where/#report) before choosing a queue. The check runs in your browser and starts no job.
+
+**Have Git and Node 24.24+ on 24.x?** Try the worker without a GitHub account or Docker. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
+
+```sh
+mkdir -m 700 csv-worker &&
+git clone --depth=1 https://github.com/primitivesystemsdev/node-background-worker.git csv-worker &&
+cd csv-worker
+```
+
+Review [the test](first-export/demo.test.mjs) and run it from the checkout root. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed.
+
+```sh
+node --test first-export/demo.test.mjs
+```
+
+Or open the folder in VS Code. In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**.
+
+Expect one passing test. A new process finishes the saved export and verifies 100,000 rows. An earlier request stays pending. The test removes its temporary queue and leaves your checkout alone.
+
 **Have VS Code and Docker?** Start Docker and [review the container](.devcontainer/devcontainer.json). If you trust this repository, [open a fresh copy in a Docker volume](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/primitivesystemsdev/node-background-worker). VS Code can install the Dev Containers extension, clone the current default branch and pull the Node 24.24.0 image. No worker starts automatically.
 
 Or use **Dev Containers: Clone Repository in Container Volume...** in the VS Code Command Palette with `https://github.com/primitivesystemsdev/node-background-worker`.
 
 **Prefer a browser?** [Run one CSV export in a browser terminal](INSTALL.md#in-a-browser) with GitHub Codespaces. Check your allowance before starting.
 
-**Have Node and Git?** Choose **Use this template → Create a new repository** and clone your copy. Use Node 24.24+ on 24.x for this template and the optional SDK walkthrough. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed.
+**Want your own repository?** Choose **Use this template → Create a new repository** and clone your copy.
 
 Using Plop? [Add a CSV worker to your generator menu](PLOP.md) and resume the saved export in a new terminal.
-
-**Using VS Code?** In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**. It verifies a 100,000-row CSV in a temporary queue, then removes the queue. The task leaves your checkout alone. From the project root, run `node --test first-export/demo.test.mjs`.
 
 To keep a request, start at the project root with write access to `first-export/`. Save a request for November. Use your own ID in place of `november` if you like.
 
@@ -77,6 +95,8 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 ## What happens if a reply goes missing?
 
 Check `node first-export/app.mjs status november 2026-11` in the original copy, using your ID and month. This reads without submitting. A fresh clone or **Use this template** copy has no saved queue. If the file or request is missing, or the month differs, stop and locate the original. Repeating `request` in another copy can create a second job.
+
+If the worker says the saved export is incomplete, stop. Keep the SQLite files together and locate the original queue or a consistent backup. Check the same ID and month there before starting another worker.
 
 For `pending`, finish the same ID. For `succeeded`, keep the receipt. Use a new ID for a different report.
 
