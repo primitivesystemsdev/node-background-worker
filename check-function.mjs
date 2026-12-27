@@ -22,7 +22,8 @@ const volumeWorkers = new Map([
   ["fed60a58e434c4bbc5787ea019d1718fe5b1243012f8ea3697593a775c2758a4", [runtimeChecker]], // 0.17.0 through 0.19.4
   ["a9dbfb2472b56ccf6fa05e2e4652ac8f56e11572f34376594eb98b4ecc7c41cb", [runtimeChecker]], // 0.20.0
   [sharedWorker, [runtimeChecker, arrayInputChecker]], // 0.21.0 through 0.25.0
-  [fileInputWorker, [arrayInputChecker]], // 0.26.0
+  [fileInputWorker, [arrayInputChecker]], // 0.26.0 and 0.27.0
+  ["0280fe3a08f70d73353d1c6de1e9cd8a23db6ac09d54247c0ee235ff131d64b2", [arrayInputChecker]], // 0.28.0 through 0.40.0
 ]);
 const checkersByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", [originalChecker]], // 0.2.0
@@ -73,7 +74,7 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1 and 0.6.0 through 0.26.0.";
+    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1 and 0.6.0 through 0.40.0.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);
