@@ -1,8 +1,11 @@
 // Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux. Copies one finished
-// CSV out of SQLite into a new file. Never runs the worker or changes the queue.
+// CSV out of SQLite into a new file, or checks an existing file against it.
+// Never runs the worker or changes the queue.
 import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, fsyncSync, linkSync, lstatSync, openSync, unlinkSync, writeFileSync } from "node:fs";
+import {
+  closeSync, constants, fstatSync, fsyncSync, linkSync, lstatSync, openSync, readSync, unlinkSync, writeFileSync,
+} from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 const database = "first-export.sqlite"; // In the directory you run this from.
@@ -11,18 +14,21 @@ const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 const outputPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/;
 
 const usage = `Usage:
-  node save-csv.mjs ID YYYY-MM OUTPUT.csv  Save a finished export as a new file
-  node save-csv.mjs --help                 Print this help
+  node save-csv.mjs ID YYYY-MM OUTPUT.csv          Save a finished export as a new file
+  node save-csv.mjs --check ID YYYY-MM OUTPUT.csv  Compare an existing file, read-only
+  node save-csv.mjs --help                         Print this help
 
 Run this in the private local directory that contains ${database}. Use the
 ID and month from the original request. The export must already be finished.
 
-OUTPUT.csv is a new filename in this directory, up to 128 letters, digits, dots,
+OUTPUT.csv is a filename in this directory, up to 128 letters, digits, dots,
 underscores or hyphens. It starts with a letter or digit and ends in .csv.
+Use a new name to save, or an existing one with --check.
 
 An existing file stays untouched, even if empty. If you lose the reply, the
-download may already exist. Choose a fresh name to get another verified copy
-and receipt. The export runs only in the worker.
+download may already exist. Run --check with the same ID, month and filename.
+If every byte matches, it prints the receipt with status "verified". Matching
+bytes do not identify who created the file. The export runs only in the worker.
 
 The JSON receipt reports the stored row count. This command checks the byte
 count and SHA-256 against the stored file before saving. It requires a local
@@ -31,7 +37,7 @@ disk with hard link support.
 If this is killed midway, it can leave a private .save-csv-*.tmp file here. You
 can delete that file once no save is running.
 
-Exit codes: 0 saved, 1 failed, 2 bad arguments
+Exit codes: 0 saved or verified, 1 failed, 2 bad arguments
 `;
 
 // Messages that are safe to print. Other errors can contain paths or data.
@@ -100,15 +106,48 @@ function saveNew(csv, output) {
     }
   } catch (error) {
     throw new Failure(error.code === "EEXIST"
-      ? "That output filename already exists and was not changed. Choose a new filename."
+      ? "That output filename already exists and was not changed. Compare it with --check, or choose a new filename."
       : "Could not save the CSV. Check free space, write access and hard link support in this directory.");
   }
 }
 
-function run(id, month, file) {
+function checkExisting(csv, output) {
+  let matches;
+  try {
+    // Do not follow a symlink, or wait for a writer if this is a named pipe.
+    const fd = openSync(output, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const stat = fstatSync(fd);
+      if (!stat.isFile()) throw Error("Not a regular file");
+      if (stat.size === csv.length) {
+        const data = Buffer.alloc(csv.length);
+        let length = 0;
+        while (length < data.length) {
+          const count = readSync(fd, data, length, data.length - length, null);
+          if (count === 0) break;
+          length += count;
+        }
+        // One more read must find the end, in case the file grew.
+        matches = length === data.length && readSync(fd, Buffer.alloc(1)) === 0 && data.equals(csv);
+      }
+    } finally {
+      closeSync(fd);
+    }
+  } catch (error) {
+    throw new Failure(error.code === "ENOENT"
+      ? "That output file does not exist in this directory. Run the command without --check to save it."
+      : "Cannot read that output as a regular file in this directory. Nothing was changed.");
+  }
+  if (!matches) {
+    throw new Failure("That output file does not match this export and was not changed. Save under a new filename.");
+  }
+}
+
+function run(check, id, month, file) {
   const { csv, ...receipt } = readVerified(id, month);
-  saveNew(csv, file);
-  return JSON.stringify({ id, month, status: "saved", ...receipt, file }) + "\n";
+  if (check) checkExisting(csv, file);
+  else saveNew(csv, file);
+  return JSON.stringify({ id, month, status: check ? "verified" : "saved", ...receipt, file }) + "\n";
 }
 
 function validArgs(args) {
@@ -117,19 +156,23 @@ function validArgs(args) {
 }
 
 const args = process.argv.slice(2);
+const check = args[0] === "--check";
+if (check) args.shift();
 process.stdout.on("error", () => {
   // The reader went away. A receipt is only written after the file is in place.
-  console.error("The output was not delivered. Any requested CSV was already saved. For a receipt, use a new filename.");
+  console.error(check
+    ? "The output was not delivered. Nothing was changed. It is safe to run the same check again."
+    : "The output was not delivered. Any requested CSV was already saved. For a receipt, run --check with the same ID, month and filename.");
   process.exitCode = 1;
 });
-if (args.length === 1 && args[0] === "--help") {
+if (!check && args.length === 1 && args[0] === "--help") {
   process.stdout.write(usage);
 } else if (!validArgs(args)) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
 } else {
   try {
-    process.stdout.write(run(...args));
+    process.stdout.write(run(check, ...args));
   } catch (error) {
     console.error(`Failed: ${error instanceof Failure ? error.message : "Unexpected error. Check this directory and try again."}`);
     process.exitCode = 1;

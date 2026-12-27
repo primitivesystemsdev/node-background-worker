@@ -30,7 +30,8 @@ async function worker(args) {
     if (!existsSync(resolve(cwd, "worker.mjs"))) throw Error("Missing first-export/worker.mjs.");
     return '{"status":"idle"}\n';
   }
-  const save = args[0] === "save"; // Only the terminal can save a file.
+  const save = args[0] === "save"; // Only the terminal can save or check a file.
+  const check = save && args[1] === "--check";
   try {
     const command = save ? ["save-csv.mjs", ...args.slice(1)] : ["worker.mjs", ...args];
     const { stdout } = await execute(process.execPath, command, {
@@ -47,6 +48,8 @@ async function worker(args) {
         error.stderr?.startsWith("Failed: No export has the ID ")) {
       throw Error("Cannot find this export here. Check the ID and first-export/first-export.sqlite in the original checkout.");
     }
+    // Keep the helper's diagnostics out of check output.
+    if (check) throw Error("File not verified. Check the ID, month, saved status and file in first-export/ before saving again.");
     if (error.stderr?.startsWith("Failed: ")) throw Error(error.stderr.trim());
     if (save) throw Error("Save not confirmed. Check first-export/save-csv.mjs and the output file in first-export/ before retrying.");
     throw Error("Check first-export/worker.mjs and the saved status before retrying.");
@@ -124,9 +127,9 @@ if (import.meta.main) {
   });
   const args = process.argv.slice(2);
   const loop = args.length === 1 && args[0] === "serve";
-  const save = args.length === 4 && args[0] === "save";
+  const save = args[0] === "save" && args.length === (args[1] === "--check" ? 5 : 4);
   if (!loop && !save && !["request", "status", "work", "csv"].includes(args[0])) {
-    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, serve, csv ID or save ID YYYY-MM OUTPUT.csv (new file in first-export/).");
+    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, serve, csv ID, save ID YYYY-MM OUTPUT.csv (new file in first-export/) or save --check ID YYYY-MM FILE.csv (existing file in first-export/).");
     process.exitCode = 2;
   } else {
     const month = args[0] === "status" && args.length === 3 ? args.pop() : undefined;

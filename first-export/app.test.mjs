@@ -162,7 +162,7 @@ test("a restarted app serves a saved CSV only after the worker finishes", t => {
   assert.equal(changed.stdout, "");
 });
 
-test("save publishes a finished CSV once, inside first-export", t => {
+test("save publishes a finished CSV once and --check verifies it without writing", t => {
   const { root, run } = install(t);
   const app = (...args) => run("first-export/app.mjs", ...args);
   const files = () => readdirSync(join(root, "first-export")).sort();
@@ -173,6 +173,7 @@ test("save publishes a finished CSV once, inside first-export", t => {
     assert.equal(result.stdout, "");
     assert.notEqual(result.stderr, "");
     assert.deepEqual(files(), before);
+    return result.stderr;
   };
   const other = reply(app("request", "other", "2026-12"));
   const pending = reply(app("request", "weekly", "2026-11"));
@@ -189,12 +190,29 @@ test("save publishes a finished CSV once, inside first-export", t => {
   const expected = "account,month,row,total_cents\n" +
     Array.from({ length: 100_000 }, (_, i) => `alice,2026-11,${i},${(17 * i) % 997}\n`).join("");
   const before = files();
-  assert.deepEqual(reply(app("save", "weekly", "2026-11", "november.csv")), {
+  const saved = reply(app("save", "weekly", "2026-11", "november.csv"));
+  assert.deepEqual(saved, {
     id: "weekly", month: "2026-11", status: "saved",
     rows: 100_000, bytes: 2_377_880, sha256: hash("sha256", expected), file: "november.csv",
   });
-  assert.ok(readFileSync(join(root, "first-export", "november.csv")).equals(Buffer.from(expected)));
+
+  // If that reply were lost, the original ID, month and filename are enough.
+  assert.deepEqual(reply(app("save", "--check", "weekly", "2026-11", "november.csv")),
+    { ...saved, status: "verified" });
+  const unverified = (...args) => assert.match(refused("--check", ...args), /^File not verified\./);
+  unverified("weekly", "2026-12", "november.csv");
+  unverified("weekly", "2026-11", "missing.csv");
+
+  const output = join(root, "first-export", "november.csv");
+  assert.ok(readFileSync(output).equals(Buffer.from(expected)));
   assert.deepEqual(files(), [...before, "november.csv"].sort());
+
+  const altered = Buffer.from(expected);
+  altered[0] ^= 1; // Same size, different bytes.
+  writeFileSync(output, altered);
+  unverified("weekly", "2026-11", "november.csv");
+  assert.ok(readFileSync(output).equals(altered));
+
   assert.deepEqual(readdirSync(root), ["first-export"]);
   assert.deepEqual(reply(app("status", "weekly")), done);
   assert.deepEqual(reply(app("status", "other")), other);
@@ -215,25 +233,32 @@ test("save rejects a wrong cwd, an ambiguous root and other argument shapes", t 
     readdirSync(dir, { recursive: true }).filter(name => name.endsWith(".csv")));
   const valid = ["weekly", "2026-11", "november.csv"];
 
-  for (const args of [[], ["--help"], valid.slice(0, 1), valid.slice(0, 2), [...valid, "extra"]]) {
+  const check = ["--check", ...valid];
+
+  for (const args of [[], ["--help"], valid.slice(0, 1), valid.slice(0, 2), [...valid, "extra"],
+    check.slice(0, 3), [...check, "extra"], [...valid, "--check"]]) {
     const result = save(root, ...args);
     assert.ok([1, 2].includes(result.status), `save ${args.join(" ")}: ${result.status}`);
     assert.equal(result.stdout, "");
   }
   for (const cwd of [join(root, "first-export"), elsewhere.root]) {
-    const result = save(cwd, ...valid);
-    assert.equal(result.status, 1);
-    assert.match(result.stderr, /app root/);
-    assert.equal(result.stdout, "");
+    for (const args of [valid, check]) {
+      const result = save(cwd, ...args);
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /app root/);
+      assert.equal(result.stdout, "");
+    }
   }
   assert.deepEqual(csvs(), []);
 
   reply(run("first-export/worker.mjs", "request", "older", "2026-10"));
   const before = readFileSync(join(root, "first-export.sqlite"));
-  const ambiguous = save(root, ...valid);
-  assert.equal(ambiguous.status, 1);
-  assert.match(ambiguous.stderr, /app root/);
-  assert.equal(ambiguous.stdout, "");
+  for (const args of [valid, check]) {
+    const ambiguous = save(root, ...args);
+    assert.equal(ambiguous.status, 1);
+    assert.match(ambiguous.stderr, /app root/);
+    assert.equal(ambiguous.stdout, "");
+  }
   assert.deepEqual(csvs(), []);
   assert.deepEqual(readFileSync(join(root, "first-export.sqlite")), before);
 });
