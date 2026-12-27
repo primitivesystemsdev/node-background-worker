@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -81,6 +81,41 @@ test("the calculation counts data records without the header", () => {
   assert.equal(buildCsv("2026-11", 2), csv);
 });
 
+for (const suffix of ["-journal", "-wal", "-shm"]) {
+  test(`a partial restore of ${database}${suffix} blocks a new queue`, async () => {
+    const source = join(dir, "original.sqlite");
+    const restored = join(dir, database + suffix);
+    const db = new DatabaseSync(source);
+    try {
+      if (suffix !== "-journal") db.exec("PRAGMA journal_mode = WAL");
+      db.exec("CREATE TABLE items (id INTEGER); BEGIN IMMEDIATE; INSERT INTO items VALUES (1)");
+      copyFileSync(source + suffix, restored);
+    } finally {
+      db.close();
+    }
+    const bytes = readFileSync(restored);
+    assert.ok(bytes.length);
+    const reply = await run("request", "november", "2026-11");
+    assertFailure(reply, 1, /without first-export\.sqlite.*original queue/);
+    assert.deepEqual(readdirSync(dir).sort(), [database + suffix, "original.sqlite"]);
+    assert.deepEqual(readFileSync(restored), bytes);
+  });
+}
+
+test("a request can join an intact queue with a live WAL reader", async () => {
+  assertReply(await run("request", "november", "2026-11"), pending);
+  const db = new DatabaseSync(join(dir, database));
+  try {
+    db.exec("PRAGMA journal_mode = WAL; BEGIN; SELECT id FROM exports");
+    const december = { id: "december", month: "2026-12", status: "pending" };
+    assertReply(await run("request", december.id, december.month), december);
+  } finally {
+    db.close();
+  }
+  assertReply(await run("status", "november"), pending);
+  assert.equal(countExports(), 2);
+});
+
 test("two requests with one ID save one export and changed input is rejected", async () => {
   const replies = await Promise.all([
     run("request", "november", "2026-11"),
@@ -130,7 +165,9 @@ test("two concurrent workers agree on one saved result", async () => {
     replies = workers.map(finish);
     await sleep(1_000);
     for (const child of workers) assert.equal(child.exitCode, null, "a worker finished without the lock");
-    lock.exec("COMMIT");
+    // This transaction only holds the lock. Committing can need an exclusive
+    // lock while a worker is still reading the request.
+    lock.exec("ROLLBACK");
   } finally {
     lock.close();
   }
@@ -147,6 +184,20 @@ test("a result survives when the worker's reply is lost", async () => {
   assertReply(await run("status", "november"), succeeded);
   assertReply(await run("work", "november"), succeeded);
   assert.equal(countExports(), 1);
+});
+
+test("a lost work-next reply calls for a status check before another pickup", async () => {
+  assertReply(await run("request", "november", "2026-11"), pending);
+  const later = { ...pending, id: "later" };
+  assertReply(await run("request", later.id, later.month), later);
+
+  const child = start("work-next");
+  child.stdout.destroy();
+  const lost = await finish(child);
+  assertFailure(lost, 1, /work-next again can start a different export/);
+  assert.match(lost.stderr, /node worker\.mjs status ID/);
+  assertReply(await run("status", "november"), succeeded);
+  assertReply(await run("status", later.id), later);
 });
 
 test("work-next finishes one saved request per run, in insertion order", async () => {
@@ -194,13 +245,13 @@ test("bad arguments and unknown exports fail without creating files", async () =
   ];
   for (const args of invalid) assertFailure(await run(...args), 2, /Unexpected arguments/);
   for (const command of ["work", "status", "csv"]) {
-    assertFailure(await run(command, "november"), 1, /No first-export\.sqlite/);
+    assertFailure(await run(command, "november"), 1, /No first-export\.sqlite.*original directory/);
   }
   assertFailure(await run("work-next"), 1, /No first-export\.sqlite/);
   assert.deepEqual(readdirSync(dir), []);
 
   assertReply(await run("request", "november", "2026-11"), pending);
-  assertFailure(await run("status", "december"), 1, /No export has the ID december/);
+  assertFailure(await run("status", "december"), 1, /No export has the ID december.*original directory and ID/);
 });
 
 // Every summary, including a failed one, must leave the queue byte for byte as it was.

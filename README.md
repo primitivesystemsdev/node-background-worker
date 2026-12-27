@@ -8,21 +8,29 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 ## Start here
 
-**No local Node or Git?** [Run one CSV export in a browser terminal](INSTALL.md#in-a-browser) with GitHub Codespaces. Check your allowance before starting.
+**Already requested a CSV?** [Check it in the original checkout or volume](#what-happens-if-a-reply-goes-missing). A fresh copy won't have your queue.
 
-Choose **Use this template → Create a new repository** and clone your copy. Open a terminal in the folder containing `first-export/`. Use Node 24.24+ on 24.x for this template and the optional SDK walkthrough. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed. The [dev container](.devcontainer/devcontainer.json) starts no worker.
+**Restoring a backup?** If you find `first-export.sqlite-journal`, `first-export.sqlite-wal` or `first-export.sqlite-shm` without `first-export.sqlite`, stop. Keep the files together and locate the original queue or a consistent backup. An empty directory can still start a new queue.
+
+**Have VS Code and Docker?** Start Docker and [review the container](.devcontainer/devcontainer.json). If you trust this repository, [open a fresh copy in a Docker volume](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/primitivesystemsdev/node-background-worker). VS Code can install the Dev Containers extension, clone the current default branch and pull the Node 24.24.0 image. No worker starts automatically.
+
+Or use **Dev Containers: Clone Repository in Container Volume...** in the VS Code Command Palette with `https://github.com/primitivesystemsdev/node-background-worker`.
+
+**Prefer a browser?** [Run one CSV export in a browser terminal](INSTALL.md#in-a-browser) with GitHub Codespaces. Check your allowance before starting.
+
+**Have Node and Git?** Choose **Use this template → Create a new repository** and clone your copy. Use Node 24.24+ on 24.x for this template and the optional SDK walkthrough. If you use nvm, `nvm use` selects the version in [.nvmrc](.nvmrc) once installed.
 
 Using Plop? [Add a CSV worker to your generator menu](PLOP.md) and resume the saved export in a new terminal.
 
-**Using VS Code?** In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**. It finishes a 100,000-row export in a temporary queue, checks the file and removes the queue. No setup needed. From the terminal, run `node --test first-export/demo.test.mjs`.
+**Using VS Code?** In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**. It verifies a 100,000-row CSV in a temporary queue, then removes the queue. The task leaves your checkout alone. From the project root, run `node --test first-export/demo.test.mjs`.
 
-Save a request for November. Use your own ID in place of `november` if you like.
+To keep a request, start at the project root with write access to `first-export/`. Save a request for November. Use your own ID in place of `november` if you like.
 
 ```sh
 node first-export/app.mjs request november 2026-11
 ```
 
-Once you see `pending`, close the terminal. Open a new one in the **same local copy**. Check the ID and month before pickup.
+Once you see `pending`, close the terminal. Open a new one in the **same checkout or Docker volume**. Check the ID and month before pickup.
 
 ```sh
 node first-export/app.mjs status november 2026-11 &&
@@ -127,22 +135,49 @@ and investigate before restarting. Saved results survive a restart.
 
 ## Resume an inventory export
 
-From a private checkout, generate a separate worker with npm. Start at the root with no `inventory/first-job/` directory.
+**Lost a reply?** Skip setup and submission. Return to the original
+`inventory/` and check the saved ID as shown below. For an imported file,
+use [the CSV check](#check-an-imported-request).
+
+With the older 0.8.1 worker, use `node first-job/worker.mjs status shelf-1`
+with your original ID. This only checks status. Keep that folder and stop
+if you can't verify the input. The checked commands below use 0.42.1.
+
+For a new trial, start at the root of a private checkout with no
+`inventory/first-job/` directory.
 
 ```sh
 cd inventory &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./stock.mjs#restock
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from ./stock.mjs#restock
 ```
 
-Review [stock.mjs](inventory/stock.mjs), the generated worker and `first-job/job.json`. Run `node stock.mjs request shelf-1 < sample.json`. Once it prints `pending`, close the terminal. From the root in a new terminal, run
+Review [stock.mjs](inventory/stock.mjs), the worker and `first-job/job.json`.
+Run `node stock.mjs request shelf-1 < sample.json` once. After `pending`,
+you can close the terminal. From the same `inventory/`, check the request
+using the original bytes.
 
 ```sh
-cd inventory &&
-node first-job/worker.mjs work-next --id shelf-1 &&
+node first-job/worker.mjs confirm shelf-1 < sample.json
+```
+
+Stop on any error or `conflict`, even with exit code 0. If `pending`
+and no worker is active, run this once and confirm again.
+
+```sh
+node first-job/worker.mjs work-checked shelf-1 < sample.json
+```
+
+After `succeeded`, read the matching order and save a new file.
+
+```sh
+node first-job/worker.mjs result-checked shelf-1 < sample.json &&
 node stock.mjs save shelf-1 order.csv
 ```
 
-The [sample](inventory/sample.json) is 12 bolts short. Look for `BOLT-8,5,3,15` in `order.csv` (three packs of five). Repeat `work-next --id shelf-1` to recover the order. Choose a fresh filename for each copy. The worker hashes JSON and `save` hashes the CSV.
+The [sample](inventory/sample.json) is 12 bolts short. Look for
+`BOLT-8,5,3,15` in `order.csv` (three packs of five). The worker hashes
+JSON and `save` hashes the CSV. If the save reply is lost, check the file
+first. Choose a fresh filename for each copy.
 
 Supply your own non-sensitive test counts from outside the checkout. Match the sample, with 1–2,000 rows within 256 KiB. Use unique SKUs matching `[A-Z][A-Z0-9_-]{0,31}` and whole counts from 0 to 1,000,000. Pack sizes must be positive. SQLite keeps the input. For the JSON command, use a new ID if any input bytes change. Run `npm test` at the root to check the worker and inventory calculation offline.
 
@@ -162,7 +197,7 @@ node --test request-csv.check.mjs
 
 Save this synthetic example as `stock.csv` outside the checkout. Replace
 the input path below with its location. The importer checks the entire file
-before requesting any work.
+before requesting any work. Run it once for a new request only.
 
 ```csv
 sku,onHand,target,packSize
@@ -174,18 +209,31 @@ NUT-8,15,15,5
 node request-csv.mjs shelf-csv < /path/to/stock.csv
 ```
 
-After `pending` you can close the terminal. From `inventory/` in a new one, run
+#### Check an imported request
+
+Return to the original `inventory/` even if you lost the reply. For the
+two rows above, the importer saves this compact JSON. Using the formatted
+`sample.json` directly gives `conflict`.
 
 ```sh
-node first-job/worker.mjs work-next --id shelf-csv &&
-node stock.mjs save shelf-csv from-stock.csv
+stock_rows=$(node -p 'JSON.stringify(require("./sample.json"))') &&
+printf '%s' "$stock_rows" | node first-job/worker.mjs confirm shelf-csv
 ```
 
+Stop on error or `conflict`. If `pending` and no worker is active, run
+this once and confirm again.
+
+```sh
+printf '%s' "$stock_rows" | node first-job/worker.mjs work-checked shelf-csv
+```
+
+After `succeeded`, run `node stock.mjs save shelf-csv from-stock.csv`.
 Expect one order line, `BOLT-8,5,3,15`, and a 42-byte file including the
-header and CRLF endings. Repeat the request with the same ID to recover
-the saved receipt. The worker compares the converted JSON. Column order,
-quoting and leading zeros in counts can change without changing that JSON.
-Use a new ID for changed counts, SKUs or row order.
+header and CRLF endings. Other CSVs need their own exact converted JSON
+to confirm. If you lack those bytes, use `node first-job/worker.mjs status ID`
+with the original ID and stop. Column order, quoting and leading zeros can
+change without changing that JSON. Use a new ID for changed counts, SKUs
+or row order.
 
 Use 1–2,000 rows and the four exact headers in any order. Both the file
 and the converted JSON must fit in 256 KiB. Use UTF-8 (optional BOM),
@@ -206,7 +254,7 @@ Each generated worker has its own queue, separate from `first-export/`. Working 
 **Stock forecast** · Simulate 10,000 months with 350 units in stock.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --forecast
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --forecast
 ```
 
 Inspect `forecast.ts`, `sample.json`, `package.json` and `first-job/job.json` inside `forecast-worker/`. Choose **Worker: Test the stock forecast** in VS Code or run `node check-function.mjs --forecast`. Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`.
@@ -214,7 +262,7 @@ Inspect `forecast.ts`, `sample.json`, `package.json` and `first-job/job.json` in
 **Invoices** · Total three amounts in cents.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --example
 ```
 
 Inspect `report.mts`, `sample.json` and `first-job/job.json` inside `invoice-worker/`. Choose **Worker: Test the invoice example** or run `node check-function.mjs --invoice`. Expect `{"count":3,"total":250}`.
@@ -224,12 +272,12 @@ Both checks discard the test queue. To keep a result, [save one request](#did-my
 **Use your function.** Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, run this from the template root.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.42.1 --init --from ./src/report.ts#buildReport
 ```
 
 Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Expect `"p95Ms":260` from the latency report.
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.40.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The checker allows 30 seconds per step. For slower jobs, [run the worker manually](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-job.md).
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.42.1. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The checker allows 30 seconds per step. For slower jobs, [run the worker manually](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-job.md).
 
 **Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
 
@@ -237,7 +285,7 @@ Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker a
 
 Work in the folder containing both `sample.json` and `first-job/`. That's `forecast-worker/`, `invoice-worker/` or the template root for your own function. Keep existing queues with their original files and dependencies on the same private disk. A different copy can match the same ID and input.
 
-**Finish an invoice after closing VS Code.** With `invoice-worker/` from 0.26.0 through 0.40.0, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
+**Finish an invoice after closing VS Code.** With `invoice-worker/` from 0.26.0 through 0.42.1, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
 
 If you missed the save reply, go straight to the confirm task. A second save is unnecessary. Stop on `conflict`, an error or a missing original folder. For `pending`, run the first command only if you approve the calculation and no worker is processing it. Run each command from the template root. Stop on any error.
 

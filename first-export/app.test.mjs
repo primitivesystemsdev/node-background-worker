@@ -77,6 +77,27 @@ test("restart checks the saved ID and month without creating or running a replac
   assert.deepEqual(reply(app("status", "weekly", "2026-12")), done);
 });
 
+test("an incomplete restore blocks a new request and stops the waiting worker", t => {
+  const { root, run } = install(t);
+  for (const dir of [root, join(root, "first-export")]) {
+    for (const suffix of ["-journal", "-wal", "-shm"]) {
+      const file = join(dir, "first-export.sqlite" + suffix);
+      writeFileSync(file, "original");
+      for (const args of [["request", "november", "2026-11"], ["serve"]]) {
+        const child = run("first-export/app.mjs", ...args);
+        assert.equal(child.status, 1);
+        assert.equal(child.stdout, "");
+        assert.match(child.stderr, /original queue/);
+        assert.equal(readFileSync(file, "utf8"), "original");
+        for (const base of [root, join(root, "first-export")]) {
+          assert.equal(readdirSync(base).includes("first-export.sqlite"), false);
+        }
+      }
+      rmSync(file);
+    }
+  }
+});
+
 test("an existing root database blocks pickup and new requests", t => {
   const { root, run } = install(t);
   const created = run("first-export/worker.mjs", "request", "older", "2026-10");

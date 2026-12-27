@@ -14,7 +14,9 @@ node worker.mjs request november 2026-11
 node worker.mjs status november
 ```
 
-The request creates `first-export.sqlite` and reports `pending`. Use a stable ID for a particular request. Repeating the first request is safe. Changing its month while keeping the same ID fails.
+The request creates `first-export.sqlite` and reports `pending`. Use a stable ID for a particular request. Changing the month for a saved ID fails.
+
+**Didn't get a reply?** Return to the original directory. Read `node worker.mjs status november` with the saved ID. Check the ID and month before continuing. If the file or request is missing, stop. Keep any journal, WAL and shared memory files with the original queue. Don't submit another request to check whether the first one saved.
 
 ## Finish the work in another process
 
@@ -68,6 +70,8 @@ node worker.mjs work-next
 ```
 
 With the earlier export finished, the first two calls return `december` and `january`, in that order. The last returns `{"status":"idle"}`. Each call exits after at most one export. A later request waits for the next call.
+
+**Lost a pickup reply?** Check `node worker.mjs status december` and `node worker.mjs status january` before doing any more work. Calling `work-next` again can start a different export. To finish only a matching pending request, use `node worker.mjs work` with its ID.
 
 Two workers can select the same pending row. The first to save wins. If a worker stops before the save, a later call still finds that row. If it stops after the save, use `node worker.mjs status december` to recover the result.
 

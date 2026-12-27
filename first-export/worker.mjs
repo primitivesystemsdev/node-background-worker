@@ -9,8 +9,11 @@ const rowCount = 100_000;
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 
+const recovery = `Use node worker.mjs status ID in the original directory.
+Stop if you can't verify the original ID and month.`;
+
 const usage = `Usage:
-  node worker.mjs request ID YYYY-MM  Save an export, or recover the one with this ID
+  node worker.mjs request ID YYYY-MM  Save an export for this ID and month
   node worker.mjs work ID             Build the CSV and save it
   node worker.mjs work-next           Finish the oldest pending export
   node worker.mjs status ID           Print pending or succeeded as JSON
@@ -21,7 +24,10 @@ const usage = `Usage:
 ID is 1 to 64 letters, digits, dots, underscores or hyphens, starting with a
 letter or digit. Reuse it when you retry. Data is saved in ./${file}.
 
-Run work-next from this directory until it returns {"status":"idle"}.
+Lost a reply? ${recovery}
+Running work-next again can start a different export.
+
+To finish all pending exports, run work-next until it returns {"status":"idle"}.
 
 Exit codes: 0 success, 1 failed, 2 bad arguments
 `;
@@ -46,7 +52,7 @@ export function buildCsv(month, rows) {
 
 function readStatus(db, id) {
   const saved = db.prepare("SELECT month, rows, bytes, sha256 FROM exports WHERE id = ?").get(id);
-  if (!saved) throw Error(`No export has the ID ${id}. Save it with request first.`);
+  if (!saved) throw Error(`No export has the ID ${id} in this queue. Check the original directory and ID. Do not resubmit to recover a reply.`);
   const { month, rows, bytes, sha256 } = saved;
   if (sha256 === null) return { id, month, status: "pending" };
   return { id, month, status: "succeeded", rows, bytes, sha256 };
@@ -56,7 +62,7 @@ function saveRequest(db, id, month) {
   db.prepare("INSERT INTO exports (id, month) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(id, month);
   const saved = readStatus(db, id);
   if (saved.month !== month) {
-    throw Error(`${id} is already saved for ${saved.month}. Use a new ID for ${month}.`);
+    throw Error(`${id} is already saved for ${saved.month}. Check the original ID and month. Use a new ID only for a new export.`);
   }
 }
 
@@ -84,9 +90,17 @@ function readCsv(db, id) {
 }
 
 function run(command, id, month) {
+  // A concurrent first writer creates the database before its journal. Check the main file last.
+  if (
+    command === "request" &&
+    ["-journal", "-wal", "-shm"].some((suffix) => existsSync(file + suffix)) &&
+    !existsSync(file)
+  ) {
+    throw Error(`Found SQLite files without ${file}. Keep these files and locate the original queue. Do not resubmit to recover a reply.`);
+  }
   // Only request creates the database. Elsewhere a missing file is a mistake.
   if (command !== "request" && !existsSync(file)) {
-    throw Error(`No ${file} in this directory. Save an export with request first.`);
+    throw Error(`No ${file} in this directory. Check the original directory and database. Do not resubmit to recover a reply.`);
   }
   const db = new DatabaseSync(file, {
     timeout: 5_000,
@@ -133,7 +147,9 @@ if (import.meta.main) {
   process.umask(0o077); // New files are readable only by you.
   process.stdout.on("error", () => {
     // The reader went away. Anything already committed is still in SQLite.
-    console.error("The output was not delivered. It is safe to run the same command again.");
+    console.error("The output was not delivered.");
+    if (args[0] === "work-next") console.error("Running work-next again can start a different export.");
+    if (["request", "work", "work-next"].includes(args[0])) console.error(recovery);
     process.exitCode = 1;
   });
   if (args.length === 1 && args[0] === "--help") {
