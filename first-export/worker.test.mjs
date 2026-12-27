@@ -303,7 +303,7 @@ test("summary reports zeros for an empty queue", async () => {
   await assertSummary(0, 0);
 });
 
-test("summary rejects a partially completed record", async () => {
+test("a partially restored export cannot be reported, replaced or skipped", async () => {
   assertReply(await run("request", "november", "2026-11"), pending);
   assertReply(await run("work", "november"), succeeded);
   assertReply(await run("request", "december", "2026-12"), { ...pending, id: "december", month: "2026-12" });
@@ -332,7 +332,19 @@ test("summary rejects a partially completed record", async () => {
       const result = await summarize();
       assertFailure(result, 1, /^Failed: /);
       assert.doesNotMatch(result.stderr, /november|december|2026-1[12]|alice/, "exposed export data");
+      assertFailure(await run("status", "november"), 1, /incomplete.*original queue/);
     }
+  }
+
+  // A missing CSV must not let work-next skip ahead to December.
+  // A missing digest must not let a named pickup replace November.
+  for (const missing of ["csv", "sha256"]) {
+    save({ ...complete, [missing]: null });
+    const before = readFileSync(join(dir, database));
+    for (const args of [["request", "november", pending.month], ["csv", "november"], ["work", "november"], ["work-next"]]) {
+      assertFailure(await run(...args), 1, /incomplete.*original queue/);
+    }
+    assert.ok(readFileSync(join(dir, database)).equals(before), "partial restore changed");
   }
 
   save(complete);
