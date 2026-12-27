@@ -36,7 +36,7 @@ To save a copy on macOS or Linux, choose a new filename in this directory.
 node save-csv.mjs november 2026-11 november.csv
 ```
 
-The command checks the ID, month, byte count and SHA-256 before writing. It uses a hard link to put the complete CSV in place. A pending request leaves no empty file. An existing file stays untouched, even if empty. If the terminal closes during the save, check for `november.csv` before trying again. Keep the CSV and any leftover `.save-csv-*.tmp` files private.
+The command checks the ID, month, byte count and SHA-256 before writing. It uses a hard link to put the complete CSV in place. A pending request leaves no empty file. An existing file stays untouched, even if empty. If you lose the reply, run `node save-csv.mjs --check november 2026-11 november.csv` before another save. It only reads and returns `verified` when the file matches the saved export. From the app root, use `node first-export/app.mjs save --check november 2026-11 november.csv`. Keep the CSV and any leftover `.save-csv-*.tmp` files private.
 
 ## Check the backlog before picking a request
 

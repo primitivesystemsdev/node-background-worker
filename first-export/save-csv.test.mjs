@@ -1,7 +1,7 @@
 // Run with: node --test save-csv.test.mjs
 // Every command is a real child process in its own temporary directory.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import {
@@ -50,6 +50,23 @@ async function run(script, ...args) {
 }
 
 const save = (...args) => run(saver, ...args);
+
+// Close the reading end before the command can write its receipt.
+async function saveWithLostStdout(...args) {
+  const child = spawn(process.execPath, [saver, ...args], {
+    cwd: dir,
+    env: {},
+    killSignal: "SIGKILL",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 30_000,
+  });
+  child.stdout.destroy();
+  let stderr = "";
+  child.stderr.setEncoding("utf8").on("data", (text) => (stderr += text));
+  const [code] = await once(child, "close");
+  return { code, stdout: "", stderr };
+}
+
 const digest = (data) => createHash("sha256").update(data).digest("hex");
 
 // Names and contents of everything in the working directory, database included.
@@ -180,6 +197,49 @@ test("an existing filename is never replaced", async () => {
   }
 });
 
+test("a lost receipt is recovered by checking the same file", async () => {
+  const { csv, ...receipt } = completed("small");
+  createQueue({ ...receipt, csv });
+  const before = snapshot();
+  const args = ["small", month, "small.csv"];
+  assertFailure(await saveWithLostStdout(...args), 1, /already saved.*--check/);
+  const saved = snapshot();
+  assert.deepEqual(saved, { ...before, "small.csv": receipt.sha256 });
+
+  assertFailure(await saveWithLostStdout("--check", ...args), 1, /Nothing was changed.*same check/);
+  const result = await save("--check", ...args);
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), { ...receipt, status: "verified", file: "small.csv" });
+  assertPrivate(result.stderr);
+  assert.deepEqual(snapshot(), saved);
+});
+
+test("check rejects a wrong month, missing file or different file without changes", async () => {
+  assertFailure(await save("--check", "small", month, "small.csv"), 1);
+  assert.deepEqual(snapshot(), {});
+
+  createQueue(completed("small"));
+  writeFileSync(join(dir, "small.csv"), smallCsv);
+  writeFileSync(join(dir, "changed.csv"), smallCsv.replace(",17\n", ",18\n"));
+  writeFileSync(join(dir, "short.csv"), smallCsv.slice(0, -1));
+  writeFileSync(join(dir, "long.csv"), `${smallCsv}\n`);
+  symlinkSync("small.csv", join(dir, "link.csv"));
+  const before = snapshot();
+  assertFailure(await save("--check", "small", "2027-03", "small.csv"), 1, /month/);
+  assertFailure(await save("--check", "small", month, "missing.csv"), 1, /does not exist/);
+  for (const file of ["changed.csv", "short.csv", "long.csv"]) {
+    assertFailure(await save("--check", "small", month, file), 1, /does not match/);
+  }
+  assertFailure(await save("--check", "small", month, "link.csv"), 1, /regular file/);
+
+  // With no writer, a blocking open would hang until the test timeout.
+  const pipe = join(dir, "pipe.csv");
+  execFileSync("mkfifo", [pipe]);
+  assertFailure(await save("--check", "small", month, "pipe.csv"), 1, /regular file/);
+  rmSync(pipe);
+  assert.deepEqual(snapshot(), before);
+});
+
 test("simultaneous saves to one filename deliver one complete result", async () => {
   const records = [completed("first"), completed("second", "account,total\nalice,42\n", 1)];
   createQueue(...records);
@@ -236,6 +296,11 @@ test("invalid arguments exit 2 without writing or repeating them", async () => {
     ["--help", "extra"],
     ["small", month],
     ["small", month, "small.csv", "extra"],
+    ["--check"],
+    ["--check", "--help"],
+    ["--check", "small", month],
+    ["--check", "small", month, "../small.csv"],
+    ["small", month, "small.csv", "--check"],
     ...["", "../small", "-small", "small\n", "n".repeat(65)].map((id) => [id, month, "small.csv"]),
     ...["2027-13", "2027-2", "2027-02\n"].map((value) => ["small", value, "small.csv"]),
     ...[

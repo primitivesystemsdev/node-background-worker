@@ -33,12 +33,16 @@ node first-export/app.mjs request november 2026-11
 Once you see `pending`, close the terminal. Open a new one in the **same checkout or Docker volume**. Check the ID and month before pickup.
 
 ```sh
-node first-export/app.mjs status november 2026-11 &&
-node first-export/app.mjs work november &&
+node first-export/app.mjs status november 2026-11
+```
+
+Stop on any error. If the status is `succeeded`, skip to saving the file. If it is `pending` and no worker is running, finish this request.
+
+```sh
 node first-export/app.mjs work november
 ```
 
-The first `work` saves 100,000 rows. The second returns the same receipt with `succeeded`, 2,377,880 bytes and the same SHA-256. Both commands leave older requests alone. Keep `first-export/first-export.sqlite` private.
+Expect `succeeded`, 100,000 rows and 2,377,880 bytes. This leaves older requests alone. Keep `first-export/first-export.sqlite` private.
 
 On macOS or Linux, save the finished report as `first-export/november.csv`.
 
@@ -46,7 +50,15 @@ On macOS or Linux, save the finished report as `first-export/november.csv`.
 node first-export/app.mjs save november 2026-11 november.csv
 ```
 
-Use a new filename. The command checks the month, size and SHA-256 before writing the file. A pending request leaves no empty CSV behind. If you lose the reply, check for the file before trying again.
+Use a new filename. The command checks the month, size and SHA-256 before writing the file. A pending request leaves no empty CSV behind. If you lose the reply, check the file before another save.
+
+```sh
+node first-export/app.mjs save --check november 2026-11 november.csv
+```
+
+This only reads. It returns `verified` when the file matches the saved export. On an error, check the ID, month and filename. Keep any existing file. Once you confirm the original request succeeded, choose an unused name if you need another copy.
+
+To see a replay, run `node first-export/app.mjs work november` again after it succeeds. It returns the saved receipt with the same SHA-256.
 
 Have an app already? [Return the CSV from a request handler](#return-the-csv-from-a-node-app).
 
