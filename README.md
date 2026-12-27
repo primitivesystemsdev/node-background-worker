@@ -199,12 +199,14 @@ Start at the template root in a terminal or VS Code with Node 24.24+ on 24.x and
 
 Each generated worker has its own queue, separate from `first-export/`. Working with a coding agent? [Use the Node worker skill](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker).
 
+**Already have a worker?** If your template has an older checker, review and copy only [check-function.mjs](check-function.mjs) into the template root. Keep your worker, input and queue in place. Skip setup and run the matching check below.
+
 **Choose one example.** npm downloads the CLI on first use. Setup creates a folder without running the calculation. Stop if the folder already exists. Review the files there, then run the check from the template root.
 
 **Stock forecast** · Simulate 10,000 months with 350 units in stock.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --forecast
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --forecast
 ```
 
 Inspect `forecast.ts`, `sample.json`, `package.json` and `first-job/job.json` inside `forecast-worker/`. Choose **Worker: Test the stock forecast** in VS Code or run `node check-function.mjs --forecast`. Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`.
@@ -212,7 +214,7 @@ Inspect `forecast.ts`, `sample.json`, `package.json` and `first-job/job.json` in
 **Invoices** · Total three amounts in cents.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --example
 ```
 
 Inspect `report.mts`, `sample.json` and `first-job/job.json` inside `invoice-worker/`. Choose **Worker: Test the invoice example** or run `node check-function.mjs --invoice`. Expect `{"count":3,"total":250}`.
@@ -222,12 +224,12 @@ Both checks discard the test queue. To keep a result, [save one request](#did-my
 **Use your function.** Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, run this from the template root.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.40.0 --init --from ./src/report.ts#buildReport
 ```
 
 Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Expect `"p95Ms":260` from the latency report.
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.26.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The checker allows 30 seconds per step. For slower jobs, [run the worker manually](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-job.md).
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.40.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The checker allows 30 seconds per step. For slower jobs, [run the worker manually](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-job.md).
 
 **Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
 
@@ -235,7 +237,7 @@ Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker a
 
 Work in the folder containing both `sample.json` and `first-job/`. That's `forecast-worker/`, `invoice-worker/` or the template root for your own function. Keep existing queues with their original files and dependencies on the same private disk. A different copy can match the same ID and input.
 
-**Finish an invoice after closing VS Code.** With a 0.26.0 `invoice-worker/`, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
+**Finish an invoice after closing VS Code.** With `invoice-worker/` from 0.26.0 through 0.40.0, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
 
 If you missed the save reply, go straight to the confirm task. A second save is unnecessary. Stop on `conflict`, an error or a missing original folder. For `pending`, run the first command only if you approve the calculation and no worker is processing it. Run each command from the template root. Stop on any error.
 

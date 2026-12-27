@@ -163,7 +163,7 @@
     },
     {
       "label": "Worker: Save invoice request demo-1",
-      "detail": "Save the reviewed 0.26.0 sample once. Use Confirm if you already tried to save.",
+      "detail": "Save the reviewed sample once (0.26.0 through 0.40.0). Use Confirm if you already tried to save.",
       "type": "process",
       "command": "node",
       "args": [
