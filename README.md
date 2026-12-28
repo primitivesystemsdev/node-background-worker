@@ -14,7 +14,7 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **An export takes 90 seconds and the request times out in 10.** [Check whether one machine fits](https://primitivesystemsdev.github.io/examples/where/#report) before choosing a queue. The check runs in your browser and starts no job.
 
-**Have a TypeScript report?** [Test your function with `sample.json`](#use-your-function) in a temporary SQLite queue. Run the check from your own app without copying template files or picking up saved requests.
+**Waiting on an export?** [Time the calculation before setup](#can-the-export-stay-in-the-request). [Test your own TypeScript report](#use-your-function) from your app without picking up saved requests.
 
 **Have Git and Node 24.24+ on 24.x?** Try the worker without a GitHub account or Docker. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
 
@@ -95,6 +95,8 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 **Using Turborepo?** [Import the worker as an npm workspace](first-export/README.md#add-the-worker-to-a-turborepo) and check the saved request with three uncached tasks.
 
 ## What happens if a reply goes missing?
+
+**Used the [local preview](#save-a-request-from-a-page)?** Reopen that same app and choose **Check request**. The terminal example below uses a separate queue.
 
 Check `node first-export/app.mjs status november 2026-11` in the original copy, using your ID and month. This reads without submitting. A fresh clone or **Use this template** copy has no saved queue. If the file or request is missing, or the month differs, stop and locate the original. Repeating `request` in another copy can create a second job.
 
@@ -184,6 +186,46 @@ directory and persistent disk. Send SIGTERM to the worker loop to stop new
 pickups. A running pickup keeps its 15-second limit. If the worker exits
 with an error, check `node first-export/app.mjs status weekly` for your ID
 and investigate before restarting. Saved results survive a restart.
+
+## Can the export stay in the request?
+
+Already requested an export? Check the original [CSV](#what-happens-if-a-reply-goes-missing)
+or [inventory request](#resume-an-inventory-export) first. Each trial starts
+fresh and discards its queue.
+
+From the checkout root with Node 24.24+ on 24.x and npm 11, check the
+[stock calculation](inventory/stock.mjs) and [synthetic input](inventory/sample.json).
+npm downloads the CLI. Stop unless you see `"mode":"review"` and the entry digest.
+This step checks the input without loading the app.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.0 --try-function './inventory/stock.mjs#restock' < inventory/sample.json
+```
+
+Read the function and its imports. Only if you trust them to run with
+your permissions, time one call in Bash or Zsh.
+
+```sh
+time npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.61.0 --try-function './inventory/stock.mjs#restock' --run-trusted --timing --timeout-ms 120000 < inventory/sample.json
+```
+
+Stop on error. Expect `"after":"succeeded"` and three packs of five
+`BOLT-8`. Compare two times for the same run.
+
+- `calculationMs` covers one call to `restock`, including waits. It skips CSV creation.
+- `real` (Bash) or `total` (Zsh) includes npm, process startup and queue checks. For example, 0.4 seconds means 400 ms.
+
+For [your report](#use-your-function), change both commands to use
+`'./src/report.ts#buildReport'` and `< sample.json` from your app.
+Review again. Use a pure function and synthetic data. Keep the entry,
+input and JSON result within 256 KiB each. Exclude `.first-worker-try-*`
+from Git and builds.
+
+A 10-second request with 2 seconds of other work leaves 8,000 ms for
+the report. If the call is fast, check query and download times. Keep
+the report inline if the whole route fits comfortably under load with
+your largest input and losing work on disconnect is acceptable. The
+120-second worker limit doesn't extend the HTTP deadline.
 
 ## Resume an inventory export
 
@@ -343,15 +385,15 @@ node ../csv-worker/check-function.mjs --here --timeout-ms 120000
 
 **In the template**, run `node check-function.mjs` or choose **Worker: Test your function with sample.json** in VS Code. For a slow report, add `--timeout-ms 120000` to the terminal command.
 
-Check the displayed path, export and digest before typing `yes`. Keep temporary `.worker-check-*` folders out of Git and app builds. Expect `"p95Ms":260` from the latency report.
+Check the displayed path, export and digest before typing `yes`. Keep temporary `.worker-check-*` folders out of Git and app builds. The latency report’s `"p95Ms":260` describes the sample requests. [Time the function separately](#can-the-export-stay-in-the-request).
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.59.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.61.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
 
 **Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
 
 ### Resume a forecast in VS Code
 
-Use the original template folder with a forecast generated by 0.54.0 through 0.59.0 on macOS or Linux. Review `forecast-worker/route-demo.mjs`, `forecast.ts`, `sample.json` and `first-job/`. The demo uses a synthetic account and opens no port. Select each task yourself in **Tasks: Run Task** or the Agents window’s **Run** menu.
+Use the original template folder with a forecast generated by 0.54.0 through 0.61.0 on macOS or Linux. Review `forecast-worker/route-demo.mjs`, `forecast.ts`, `sample.json` and `first-job/`. The demo uses a synthetic account and opens no port. Select each task yourself in **Tasks: Run Task** or the Agents window’s **Run** menu.
 
 **Already tried to save, or unsure?** Start at step 2. The installed skill uses `route-demo-1`. The terminal exercise below uses a different ID.
 
@@ -369,7 +411,7 @@ For a forecast saved with `route-demo.mjs`, [read it in the original folder](#re
 
 Work in the folder containing both `sample.json` and `first-job/`. That's `forecast-worker/`, `invoice-worker/` or the template root for your own function. Keep existing queues with their original files and dependencies on the same private disk. A different copy can match the same ID and input. If a nested worker fails, check the path in the error message. A command starting with `node first-job/worker.mjs status` reads the parent queue from the template root. Run it beside the original `sample.json`.
 
-**Finish an invoice after closing VS Code.** With `invoice-worker/` from 0.26.0 through 0.59.0, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
+**Finish an invoice after closing VS Code.** With `invoice-worker/` from 0.26.0 through 0.61.0, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
 
 If you missed the save reply, go straight to the confirm task. A second save is unnecessary. Stop on `conflict`, an error or a missing original folder. For `pending`, run the first command only if you approve the calculation and no worker is processing it. Run each command from the template root. Stop on any error.
 
@@ -458,12 +500,15 @@ If the work needs to run on another machine, compare the [optional TypeScript jo
 
 ## Save a request from a page
 
-Use a fresh private copy with Node 24.24+ on 24.x. Start `npm run dev` from the root and open the printed local URL. No package install is needed.
+Use Node 24.24+ on 24.x. Start a new export in a fresh private copy. Returning to an export? Reopen the same app and choose **Check request** first.
 
-If you import the project into Dyad, review [AI_RULES.md](AI_RULES.md) and choose a compatible system Node. The local server also accepts a port from your editor, for example `npm run dev -- --port 5173`. An editor may run its own install step.
+- **Terminal** — Run `npm run dev` from the root and open the printed local URL. No package install is needed.
+- **Dyad** — Review [AI_RULES.md](AI_RULES.md) before import. Check the active version in **Settings → General → Node.js Runtime**. Dyad 1.26.0 offers managed Node 24.18.0, which is too old for this preview. Use **System** with a compatible Node, or use the terminal option to leave other apps’ settings alone. The editor may install dependencies and supply a port, for example `npm run dev -- --port 5173`.
 
-1. Choose **Save request** once. The [HTTP route](first-export/preview/server.mjs) saves a synthetic November export and returns HTTP 202. If you lose the reply, choose **Check request** in this same project. It only reads.
-2. Once pending, stop the preview if you like. In a terminal at the same project root, run `npm run preview:finish` to build this CSV in another process.
+Dyad copies local imports by default. For the worker step, use the **Path** shown in the app details. Each copy has its own queue.
+
+1. For a new export, choose **Save request** once. The [HTTP route](first-export/preview/server.mjs) saves a synthetic November export and returns HTTP 202. If you lose the reply, choose **Check request** in this same project. It only reads.
+2. Only for a pending request with no worker running, run `npm run preview:finish` at the same app root in a separate terminal. You can stop the preview first.
 3. Reopen the preview and choose **Check request**. Expect 100,000 rows and 2,377,880 bytes. The server verifies the saved file against its receipt. The page shows the first three rows. Choose **Download CSV** to save a copy. Repeating the same request returns the original result.
 
 The preview uses its own `first-export/preview/first-export.sqlite`. Keep the original copy on private persistent disk. No confirmed receipt? Check the project and queue before trying again. This single-user example has no authentication. Keep it on loopback and use only the sample data. Run `node --test first-export/preview/test.mjs` for a temporary loopback test.
