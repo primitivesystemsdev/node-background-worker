@@ -8,7 +8,7 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 ## Start here
 
-**Already requested a CSV?** [Check it in the original checkout or volume](#what-happens-if-a-reply-goes-missing). A fresh copy won't have your queue.
+**Already requested a CSV?** [Check it in the original checkout, volume or codespace](#what-happens-if-a-reply-goes-missing). A fresh copy won't have your queue.
 
 **Restoring a backup?** If you find `first-export.sqlite-journal`, `first-export.sqlite-wal` or `first-export.sqlite-shm` without `first-export.sqlite`, stop. Keep the files together and locate the original queue or a consistent backup. An empty directory can still start a new queue.
 
@@ -98,7 +98,9 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 
 **Used the [local preview](#save-a-request-from-a-page)?** Reopen that same app and choose **Check request**. The terminal example below uses a separate queue.
 
-Check `node first-export/app.mjs status november 2026-11` in the original copy, using your ID and month. This reads without submitting. A fresh clone or **Use this template** copy has no saved queue. If the file or request is missing, or the month differs, stop and locate the original. Repeating `request` in another copy can create a second job.
+**Used `demo.mjs --request-only` or `npm run csv:request`?** [Check `demo-november`](INSTALL.md#check-the-demo) in the original project. The VS Code task **Worker: Save November request** uses a different ID.
+
+**Used `november` here or in VS Code?** Check `node first-export/app.mjs status november 2026-11` in the original copy, using your ID and month. This reads without submitting. A fresh clone or **Use this template** copy has no saved queue. If the file or request is missing, or the month differs, stop and locate the original. Repeating `request` in another copy can create a second job.
 
 If the worker says the saved export is incomplete, stop. Keep the SQLite files together and locate the original queue or a consistent backup. Check the same ID and month there before starting another worker.
 
