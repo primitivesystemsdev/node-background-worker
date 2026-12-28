@@ -111,6 +111,24 @@ To change the calculation, start with `buildExport`. Use a fresh ID after editin
 ## Return the CSV from a Node app
 
 Use a private, single-user app on the same machine with persistent disk.
+
+**Starting a new app?** With Node 24.24+ on 24.x and npm 11, review the
+[pinned worker](https://github.com/primitivesystemsdev/node-background-worker/tree/14cdc61360c9e9640a085ccfcc98f9ff8a570c69/first-export).
+In Bash or Zsh, use [Giget](https://github.com/unjs/giget) to copy just
+the worker folder into a fresh app. This downloads the CLI and source.
+[Check any earlier request](#what-happens-if-a-reply-goes-missing) in its
+original folder before starting over.
+
+```sh
+mkdir -m 700 report-app &&
+cd report-app &&
+npx --workspaces=false --ignore-scripts --yes giget@3.3.2 'gh:primitivesystemsdev/node-background-worker/first-export#14cdc61360c9e9640a085ccfcc98f9ff8a570c69' first-export &&
+node --test first-export/demo.test.mjs
+```
+
+Stop on error. Expect one passing test with a temporary queue. Stay in
+`report-app` and continue with `report.mjs` below.
+
 For an existing project, copy `app.mjs`, `worker.mjs`, `save-csv.mjs`, `.gitignore`
 and `LICENSE` from [first-export](first-export) into a new `first-export/`
 directory. Start Node in the app root. If that root has a
