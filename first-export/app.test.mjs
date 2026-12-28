@@ -52,6 +52,30 @@ test("app requests, the demo and a separate CLI worker share one queue", t => {
   assert.deepEqual(readdirSync(root), ["first-export"]);
 });
 
+test("an imported helper cannot submit or read in a different app root", t => {
+  const original = install(t);
+  const other = install(t);
+  const call = method => other.run("--input-type=module", "--eval", `
+    import { pathToFileURL } from "node:url";
+    const { requestCsv, csvResponse } = await import(pathToFileURL(process.argv[1]));
+    if (process.argv[2] === "request") await requestCsv("weekly", "2026-11");
+    else await csvResponse("weekly", { month: "2026-11" });
+  `, join(original.root, "first-export", "app.mjs"), method);
+
+  const saved = reply(original.run("first-export/app.mjs", "request", "weekly", "2026-11"));
+  const request = call("request");
+  assert.equal(request.status, 1);
+  assert.match(request.stderr, /app root/);
+  assert.ok(!readdirSync(join(other.root, "first-export")).includes("first-export.sqlite"));
+
+  // Even matching IDs and months don't identify the original queue.
+  reply(other.run("first-export/app.mjs", "request", "weekly", "2026-11"));
+  const read = call("read");
+  assert.equal(read.status, 1);
+  assert.match(read.stderr, /app root/);
+  assert.deepEqual(reply(original.run("first-export/app.mjs", "status", "weekly", "2026-11")), saved);
+});
+
 test("restart checks the saved ID and month without creating or running a replacement", t => {
   const { root, run } = install(t);
   const app = (...args) => run("first-export/app.mjs", ...args);
