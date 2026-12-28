@@ -1,4 +1,4 @@
-// Manual check in a trusted project. Run from the template root.
+// Run from the template root, or opt in to checking the current app with --here.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
@@ -57,14 +57,23 @@ async function confirm({ spec, sha256 }) {
 }
 
 async function check() {
-  let step = "Run node check-function.mjs [--invoice | --forecast] from the project root.";
+  let step = "Use node check-function.mjs [--here] [--timeout-ms N] for your app, or --invoice or --forecast at the template root.";
   let dir;
   try {
-    const option = process.argv[2];
-    assert(process.argv.length === 2 ||
-      (process.argv.length === 3 && (option === "--invoice" || option === "--forecast")));
-    const project = option && `${option.slice(2)}-worker`;
-    assert.equal(process.cwd(), import.meta.dirname);
+    const options = process.argv.slice(2);
+    const option = options[0];
+    const here = option === "--here";
+    const project = option === "--invoice" || option === "--forecast" ? option.slice(2) + "-worker" : null;
+    if (here || project) options.shift();
+    if (!here) assert.equal(process.cwd(), import.meta.dirname);
+    let workTimeout = 30_000;
+    if (options.length) {
+      assert(!project && options.length === 2 && options[0] === "--timeout-ms");
+      step = "Use a whole number of milliseconds from 1 to 3600000.";
+      assert(/^[1-9]\d{0,6}$/.test(options[1]));
+      workTimeout = Number(options[1]);
+      assert(workTimeout <= 3_600_000);
+    }
     step = project
       ? `Check ${project}/ and its sample.json. For a fresh setup, see README.md.`
       : "See “Test your own function” in README.md. Use sample.json and first-job/ from --init --from.";
@@ -94,6 +103,7 @@ async function check() {
       assert.equal(job.spec, option === "--forecast" ? "./forecast.ts#forecast" : "./report.mts#buildReport");
       process.stderr.write(`Project ${project}/\n`);
     }
+    if (here) process.stderr.write(`App ${JSON.stringify(root)}\n`);
     if (!await confirm(job)) {
       console.error("Cancelled before running the function.");
       process.exitCode = 2;
@@ -107,14 +117,18 @@ async function check() {
     writeFileSync(join(dir, "job.json"), JSON.stringify(job));
 
     const id = "sample";
-    function run(action) {
+    function run(action, timeout = 30_000) {
       step = `Could not verify ${action}. Check the input, plain Node imports and unexpected output.`;
       const args = ["worker.mjs", action];
       if (action !== "work-next" && action !== "prepare-state") args.push(id);
       const child = spawnSync(process.execPath, args, {
-        cwd: dir, env: {}, timeout: 30_000, encoding: "utf8",
+        cwd: dir, env: {}, timeout, encoding: "utf8",
         input: action === "request" ? input : undefined,
       });
+      if (child.error?.code === "ETIMEDOUT") {
+        step = `The temporary ${action} step exceeded ${timeout} ms. Check for running processes before trying again.`;
+        throw child.error;
+      }
       assert.equal(child.status, 0);
       assert.equal(child.stderr, "");
       const value = JSON.parse(child.stdout);
@@ -126,7 +140,7 @@ async function check() {
     const pending = run("request");
     assert.deepEqual(pending, { id, status: "pending" });
     assert.deepEqual(run("status"), pending);
-    const receipt = run("work-next");
+    const receipt = run("work-next", workTimeout);
     const result = run("result");
     const json = JSON.stringify(result);
     assert.deepEqual(receipt, {
