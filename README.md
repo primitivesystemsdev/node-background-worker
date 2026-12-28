@@ -14,7 +14,7 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **An export takes 90 seconds and the request times out in 10.** [Check whether one machine fits](https://primitivesystemsdev.github.io/examples/where/#report) before choosing a queue. The check runs in your browser and starts no job.
 
-**Have a TypeScript report?** [Test your function with `sample.json`](#use-your-function) in a temporary SQLite queue. The checker leaves saved requests alone and allows 30 seconds per step.
+**Have a TypeScript report?** [Test your function with `sample.json`](#use-your-function) in a temporary SQLite queue. Run the check from your own app without copying template files or picking up saved requests.
 
 **Have Git and Node 24.24+ on 24.x?** Try the worker without a GitHub account or Docker. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
 
@@ -325,17 +325,27 @@ Both checks discard the test queue. To keep a result, [save a forecast in VS Cod
 
 ### Use your function
 
-Start at the template root with Node 24.24+ on 24.x and npm 11. If you already have `first-job/`, skip setup. Review your code, its dependencies and `first-job/job.json` before agreeing to run it.
+Start in the package that owns your report, or in the template itself. Use Node 24.24+ on 24.x and npm 11. If `first-job/` exists, skip setup. To check a request you may have saved, [confirm its original ID](#did-my-request-save) instead.
 
-Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, run this from the template root.
+Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, adjust the path and export and run setup once. npm downloads the CLI.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --init --from ./src/report.ts#buildReport
 ```
 
-Select **Worker: Test your function with sample.json** in **Tasks: Run Task** or the Agents window's **Run** menu. You can also run `node check-function.mjs` from the root. Expect `"p95Ms":260` from the latency report.
+Skip the printed `demo-1` steps. Review `first-job/job.json`, your code and its imports. The function runs with your permissions. Use a trusted calculation without side effects.
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.59.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The checker allows 30 seconds per step. For slower jobs, [run the worker manually](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-job.md).
+**In an existing app**, leave the [checker](check-function.mjs) in the template checkout. If you cloned it as `csv-worker` beside your app, run this from the app directory. Adjust the script path if needed. `--here` uses the current folder’s `sample.json` and `first-job/`. Allow two minutes for a 90-second report.
+
+```sh
+node ../csv-worker/check-function.mjs --here --timeout-ms 120000
+```
+
+**In the template**, run `node check-function.mjs` or choose **Worker: Test your function with sample.json** in VS Code. For a slow report, add `--timeout-ms 120000` to the terminal command.
+
+Check the displayed path, export and digest before typing `yes`. Keep temporary `.worker-check-*` folders out of Git and app builds. Expect `"p95Ms":260` from the latency report.
+
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.59.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
 
 **Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
 
