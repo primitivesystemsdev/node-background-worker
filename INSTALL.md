@@ -2,7 +2,11 @@
 
 Run a SQLite export before creating your own GitHub repository. The local worker uses JavaScript and needs no npm install. The [optional TypeScript job](first-export/jobs/csv-export.ts) streams the same CSV.
 
-Without Git or Node on your computer, [run the demo in a browser](#in-a-browser).
+**Already asked for a CSV?** Check [`demo-november`](#check-the-demo) from this guide or [`november`](README.md#what-happens-if-a-reply-goes-missing) from the README or VS Code task. Use the original folder. A new copy won’t have your queue.
+
+**Using Codespaces?** [Start in the browser terminal](#in-a-browser). Skip the local setup below. You don’t need Git or Node on your computer.
+
+## In a local checkout
 
 Use Git 2.49+, Node 24.24+ on 24.x and npm 11. Review the [pinned scripts and worker](https://github.com/primitivesystemsdev/node-background-worker/tree/dc4caee833512c65c8f53d81337653e4f43b0892/first-export). Start in a private directory in Bash or Zsh. Keep the `mkdir` check so an existing folder stops setup.
 
@@ -12,10 +16,19 @@ git clone --depth=1 --revision=dc4caee833512c65c8f53d81337653e4f43b0892 https://
 npm --prefix csv-worker/first-export --offline --ignore-scripts --silent run csv:request
 ```
 
-Expect `"id":"demo-november"` and `"status":"pending"`. Close the terminal. Open a new one in the same **parent directory**. Keep `--prefix` so npm runs the scripts inside the checkout.
+Expect `"id":"demo-november"` and `"status":"pending"`. Close the terminal.
+
+### Resume the pinned checkout
+
+From the same **parent directory**, check the original request. Keep `--prefix` so npm runs inside that checkout.
 
 ```sh
-npm --prefix csv-worker/first-export --offline --ignore-scripts --silent run csv:status &&
+npm --prefix csv-worker/first-export --offline --ignore-scripts --silent run csv:status
+```
+
+Stop on any error or mismatch. If `succeeded`, keep the receipt. If `demo-november` is `pending` for `2026-11` and no worker is running, finish it.
+
+```sh
 npm --prefix csv-worker/first-export --offline --ignore-scripts --silent run csv:finish
 ```
 
@@ -27,17 +40,27 @@ Git checks out this revision with a detached HEAD. For your own repository, use 
 
 You need a GitHub account with Codespaces access. The [github.dev editor](https://docs.github.com/en/codespaces/the-githubdev-web-based-editor) has no terminal. Check your [Codespaces allowance](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) first. GitHub meters compute and storage, including the container image.
 
-Review the [dev container](https://github.com/primitivesystemsdev/node-background-worker/blob/ad2deee59f8aa8382ea190266d919e3478cbaaab/.devcontainer/devcontainer.json) and the [export scripts](https://github.com/primitivesystemsdev/node-background-worker/tree/ad2deee59f8aa8382ea190266d919e3478cbaaab/first-export) (`demo.mjs`, `worker.mjs`, `app.mjs` and `save-csv.mjs`). Opening the workspace starts no worker.
+Review the [dev container](.devcontainer/devcontainer.json) and the [export scripts](https://github.com/primitivesystemsdev/node-background-worker/tree/ad2deee59f8aa8382ea190266d919e3478cbaaab/first-export) (`demo.mjs`, `worker.mjs`, `app.mjs` and `save-csv.mjs`). Opening the workspace starts no worker.
 
-On the [template](https://github.com/primitivesystemsdev/node-background-worker), choose **Use this template → Open in a codespace**. GitHub copies the current files, so check for changes before running them. You don’t need to create a repository or install packages.
+If you’re already in a codespace, stay there. Otherwise, on the [template](https://github.com/primitivesystemsdev/node-background-worker), choose **Use this template → Open in a codespace**. GitHub copies the current files, so check for changes before running them. You don’t need to create a repository or install packages.
 
-In the terminal, start at the root (the folder containing `first-export/`). Check `node --version` for Node 24.24+ on 24.x. Save one synthetic request.
+In the terminal, start at the root (the folder containing `first-export/`). Check `node --version` for Node 24.24+ on 24.x. Only for a new demo, save one synthetic request.
 
 ```sh
 node first-export/demo.mjs --request-only
 ```
 
-After `demo-november` shows `pending`, close the terminal. Open a new terminal at the same root in the **same codespace**.
+After `demo-november` shows `pending`, close the terminal.
+
+### Check the demo
+
+Used the pinned `csv-worker` clone above? [Resume that checkout](#resume-the-pinned-checkout). For the current template, open a terminal at the root of the **same codespace or checkout**. Even if you missed the reply, check the saved request first. This only reads.
+
+```sh
+node first-export/app.mjs status demo-november 2026-11
+```
+
+On any error or mismatch, stop and find the original request. Don’t submit again or switch to `november`. If `succeeded`, skip to saving the CSV. If `pending` and no worker is running, finish just `demo-november`.
 
 ```sh
 node first-export/demo.mjs --finish
@@ -45,7 +68,7 @@ node first-export/demo.mjs --finish
 
 Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Repeat `--finish` to verify the saved CSV against its SHA-256. The demo only handles this ID and stops if the request is missing.
 
-**Keep the CSV before deleting the codespace.** The receipt confirms the export is in SQLite. To make a downloadable file, run this once at the same root. This demo uses `demo-november`. The README’s `november` is a separate request.
+**Keep the CSV before deleting the codespace.** The receipt confirms the export is in SQLite. To make a downloadable file, run this once at the same root. Use a new filename.
 
 ```sh
 node first-export/app.mjs save demo-november 2026-11 demo-november.csv
