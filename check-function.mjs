@@ -24,7 +24,8 @@ const volumeWorkers = new Map([
   [sharedWorker, [runtimeChecker, arrayInputChecker]], // 0.21.0 through 0.25.0
   [fileInputWorker, [arrayInputChecker]], // 0.26.0 and 0.27.0
   ["0280fe3a08f70d73353d1c6de1e9cd8a23db6ac09d54247c0ee235ff131d64b2", [arrayInputChecker]], // 0.28.0 through 0.42.0
-  ["ceb040b46792af637dc24b22d0ace0141cb804000c97f5237be3dc7b80428c48", [arrayInputChecker]], // 0.42.1
+  ["ceb040b46792af637dc24b22d0ace0141cb804000c97f5237be3dc7b80428c48", [arrayInputChecker]], // 0.42.1 through 0.53.0
+  ["a12fbf928980dc762a9aabd44c609f0a73dd3e71c42fb05d9c39cb9aaaac267a", [arrayInputChecker]], // 0.54.0
 ]);
 const checkersByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", [originalChecker]], // 0.2.0
@@ -75,7 +76,7 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1 and 0.6.0 through 0.42.1.";
+    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1 and 0.6.0 through 0.54.0.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);

@@ -162,8 +162,70 @@
       "problemMatcher": []
     },
     {
+      "label": "Worker: Read forecast route-demo-1",
+      "detail": "Check the saved forecast after a lost reply or restart. Read only. Stop on errors.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "route-demo.mjs",
+        "read"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/forecast-worker"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Save forecast route-demo-1",
+      "detail": "New trial only. Save the approved sample once. If you already tried, choose Read instead.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "route-demo.mjs",
+        "save"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/forecast-worker"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Worker: Finish forecast route-demo-1",
+      "detail": "macOS or Linux, 60-second limit. Run only after Read shows 202 pending and no worker is active. Read again for the result.",
+      "type": "process",
+      "command": "node",
+      "args": [
+        "first-job/worker.mjs",
+        "work-checked",
+        "route-demo-1",
+        "--timeout-ms",
+        "60000",
+        "--input-file",
+        "sample.json"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/forecast-worker"
+      },
+      "inAgents": true,
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "Worker: Save invoice request demo-1",
-      "detail": "Save the reviewed sample once (0.26.0 through 0.42.1). Use Confirm if you already tried to save.",
+      "detail": "Save the reviewed sample once (0.26.0 through 0.54.0). Use Confirm if you already tried to save.",
       "type": "process",
       "command": "node",
       "args": [
