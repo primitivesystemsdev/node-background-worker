@@ -53,7 +53,7 @@
       "title": "SQLite background worker for Nx Console",
       "description": "Save, finish and inspect a CSV export with uncached Nx targets. Use an Nx workspace with a free first-export project name and directory.",
       "registryDependencies": [
-        "primitivesystemsdev/node-background-worker/first-export#186cd37fdf892ecee94bae0e5cdef62b880b323b"
+        "primitivesystemsdev/node-background-worker/first-export#f619cdf250eec38f945d9bf7ef11544e5065a5e8"
       ],
       "files": [
         {
@@ -62,7 +62,7 @@
           "target": "~/first-export/project.json"
         }
       ],
-      "docs": "Use Node 24.24+ on 24.x in an existing Nx workspace. In Nx Console, run first-export:csv-request, then first-export:csv-finish, then first-export:csv-status. Run each locally on the same machine. The targets bypass the task cache because the receipt lives in SQLite."
+      "docs": "Use Node 24.24+ on 24.x in an existing Nx workspace. In Nx Console, run first-export:csv-request, then first-export:csv-finish, then first-export:csv-status. Run each locally on the same machine. The targets bypass the task cache because the receipt lives in SQLite. For your own ID, use first-export/app.mjs from the workspace root."
     }
   ]
 }
