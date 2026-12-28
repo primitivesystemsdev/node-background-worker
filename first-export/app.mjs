@@ -3,7 +3,7 @@
 import { execFile } from "node:child_process";
 import { hash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { basename, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 
@@ -12,8 +12,11 @@ const execute = promisify(execFile);
 async function worker(args) {
   if (!args.every(value => typeof value === "string")) throw Error("Use strings for ID and month.");
   const cwd = resolve("first-export");
-  if (import.meta.main && cwd !== import.meta.dirname) {
-    throw Error("Run node first-export/app.mjs from the app root.");
+  // A bundled route can live elsewhere. Direct imports of app.mjs must
+  // use the same queue as the terminal in the original checkout.
+  const direct = import.meta.main || basename(import.meta.filename ?? "") === "app.mjs";
+  if (direct && cwd !== import.meta.dirname) {
+    throw Error("Start Node in the original app root containing first-export/app.mjs. Check status there before retrying.");
   }
   // A partial restore can leave a journal in either location. Check for
   // the database last so a new writer can create it before its journal.
