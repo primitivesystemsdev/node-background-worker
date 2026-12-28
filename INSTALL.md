@@ -27,7 +27,7 @@ Git checks out this revision with a detached HEAD. For your own repository, use 
 
 You need a GitHub account with Codespaces access. The [github.dev editor](https://docs.github.com/en/codespaces/the-githubdev-web-based-editor) has no terminal. Check your [Codespaces allowance](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) first. GitHub meters compute and storage, including the container image.
 
-Review the [pinned dev container](https://github.com/primitivesystemsdev/node-background-worker/blob/dc4caee833512c65c8f53d81337653e4f43b0892/.devcontainer/devcontainer.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/dc4caee833512c65c8f53d81337653e4f43b0892/first-export/demo.mjs) and [worker](https://github.com/primitivesystemsdev/node-background-worker/blob/dc4caee833512c65c8f53d81337653e4f43b0892/first-export/worker.mjs). Opening the workspace starts no worker.
+Review the [dev container](https://github.com/primitivesystemsdev/node-background-worker/blob/ad2deee59f8aa8382ea190266d919e3478cbaaab/.devcontainer/devcontainer.json) and the [export scripts](https://github.com/primitivesystemsdev/node-background-worker/tree/ad2deee59f8aa8382ea190266d919e3478cbaaab/first-export) (`demo.mjs`, `worker.mjs`, `app.mjs` and `save-csv.mjs`). Opening the workspace starts no worker.
 
 On the [template](https://github.com/primitivesystemsdev/node-background-worker), choose **Use this template → Open in a codespace**. GitHub copies the current files, so check for changes before running them. You don’t need to create a repository or install packages.
 
@@ -44,5 +44,19 @@ node first-export/demo.mjs --finish
 ```
 
 Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Repeat `--finish` to verify the saved CSV against its SHA-256. The demo only handles this ID and stops if the request is missing.
+
+**Keep the CSV before deleting the codespace.** The receipt confirms the export is in SQLite. To make a downloadable file, run this once at the same root. This demo uses `demo-november`. The README’s `november` is a separate request.
+
+```sh
+node first-export/app.mjs save demo-november 2026-11 demo-november.csv
+```
+
+After `saved`, or if you missed that reply, check the existing file. This only reads.
+
+```sh
+node first-export/app.mjs save --check demo-november 2026-11 demo-november.csv
+```
+
+Continue only if the copy in the codespace says `verified`. In Explorer, right-click `first-export/demo-november.csv` and choose **Download…**. Check that the download is 2,377,880 bytes. If your computer can show the file’s SHA-256, compare it with the receipt. Keep the database private.
 
 [Stop the codespace](https://github.com/codespaces) when done. Closing the tab can leave it running. Storage usage continues until deletion. Delete just this codespace once you can discard `first-export/first-export.sqlite` and everything else saved only there.
