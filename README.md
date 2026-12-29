@@ -12,7 +12,7 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **Restoring a backup?** If you find `first-export.sqlite-journal`, `first-export.sqlite-wal` or `first-export.sqlite-shm` without `first-export.sqlite`, stop. Keep the files together and locate the original queue or a consistent backup. An empty directory can still start a new queue.
 
-**Have a fresh copy and Node 24.24+ on 24.x?** [Recover a CSV after closing the terminal](#recover-an-export-after-a-lost-reply).
+**Have a fresh copy and Node 24.24+ on 24.x?** [Recover a CSV after closing the terminal](#recover-an-export-after-a-lost-reply) or [finish two orders for the same month with different inputs](PACKING.md).
 
 **An export takes 90 seconds and the request times out in 10.** [Check whether one machine fits](https://primitivesystemsdev.github.io/examples/where/#report) before choosing a queue. The check runs in your browser and starts no job.
 
@@ -512,10 +512,10 @@ For your own ID, use [app.mjs](first-export/app.mjs) from the app root. Running 
 
 ```sh
 node first-export/app.mjs request weekly 2026-11
-node first-export/app.mjs status weekly
+node first-export/app.mjs status weekly 2026-11
 ```
 
-In a second terminal, run `node first-export/app.mjs work weekly` from the same root. Check status again. Use the same ID and month if a reply goes missing. After success on macOS or Linux, save a new file with `node first-export/app.mjs save weekly 2026-11 weekly.csv`.
+If a reply goes missing, repeat the status check from the same app root. Stop on an error. If pending, run `node first-export/app.mjs work-checked weekly 2026-11` in a second terminal. This leaves a different month untouched. After success on macOS or Linux, save a new file with `node first-export/app.mjs save weekly 2026-11 weekly.csv`.
 
 In a local Next.js Route Handler you can import `requestCsv` and `csvStatus` from the same file. After approval, `await requestCsv("weekly", "2026-11")` saves the request. Return 202 while pending. Use `await csvStatus("weekly")` to check progress. These helpers start a short Node process on the same machine and require persistent local disk. Keep this single-user example private. [The Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs) shows owner checks and private downloads.
 
