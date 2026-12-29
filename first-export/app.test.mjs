@@ -101,6 +101,32 @@ test("restart checks the saved ID and month without creating or running a replac
   assert.deepEqual(reply(app("status", "weekly", "2026-12")), done);
 });
 
+test("work-checked requires the original ID and month before pickup or replay", t => {
+  const { root, run } = install(t);
+  const app = (...args) => run("first-export/app.mjs", ...args);
+  const pick = month => app("work-checked", "weekly", month);
+  assert.equal(app("work-checked", "weekly").status, 2);
+  assert.equal(pick("2026-13").status, 2);
+  assert.equal(pick("2026-11").status, 1);
+  assert.ok(!readdirSync(join(root, "first-export")).includes("first-export.sqlite"));
+
+  const older = reply(app("request", "older", "2026-10"));
+  const pending = reply(app("request", "weekly", "2026-11"));
+  const mismatch = () => {
+    const child = pick("2026-12");
+    assert.equal(child.status, 1);
+    assert.equal(child.stdout, "");
+    assert.match(child.stderr, /original ID and month/);
+  };
+  mismatch();
+  assert.deepEqual(reply(app("status", "weekly")), pending);
+  const done = reply(pick("2026-11"));
+  assert.equal(done.status, "succeeded");
+  mismatch();
+  assert.deepEqual(reply(pick("2026-11")), done);
+  assert.deepEqual(reply(app("status", "older")), older);
+});
+
 test("an incomplete restore blocks a new request and stops the waiting worker", t => {
   const { root, run } = install(t);
   for (const dir of [root, join(root, "first-export")]) {
@@ -127,7 +153,7 @@ test("an existing root database blocks pickup and new requests", t => {
   const created = run("first-export/worker.mjs", "request", "older", "2026-10");
   assert.equal(created.status, 0, created.stderr);
   const before = readFileSync(join(root, "first-export.sqlite"));
-  for (const args of [["serve"], ["work", "older"], ["request", "new", "2026-11"]]) {
+  for (const args of [["serve"], ["work", "older"], ["work-checked", "older", "2026-10"], ["request", "new", "2026-11"]]) {
     const result = run("first-export/app.mjs", ...args);
     assert.equal(result.status, 1);
     assert.match(result.stderr, /app root/);

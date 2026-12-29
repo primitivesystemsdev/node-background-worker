@@ -14,6 +14,8 @@ Stop if you can't verify the original ID and month.`;
 
 const usage = `Usage:
   node worker.mjs request ID YYYY-MM  Save an export for this ID and month
+  node worker.mjs work-checked ID YYYY-MM
+                                      Finish this ID only if its month matches
   node worker.mjs work ID             Build the CSV and save it
   node worker.mjs work-next           Finish the oldest pending export
   node worker.mjs status ID           Print pending or succeeded as JSON
@@ -26,6 +28,7 @@ letter or digit. Reuse it when you retry. Data is saved in ./${file}.
 
 Lost a reply? ${recovery}
 Running work-next again can start a different export.
+You can repeat work-checked with the original ID and month.
 
 To finish all pending exports, run work-next until it returns {"status":"idle"}.
 
@@ -66,24 +69,31 @@ function readStatus(db, id) {
   return { id, month, status: "succeeded", rows, bytes, sha256 };
 }
 
-function saveRequest(db, id, month) {
-  db.prepare("INSERT INTO exports (id, month) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(id, month);
+// Commands that take only an ID leave month undefined and accept any saved month.
+function readMatchingStatus(db, id, month) {
   const saved = readStatus(db, id);
-  if (saved.month !== month) {
+  if (month !== undefined && saved.month !== month) {
     throw Error(`${id} is already saved for ${saved.month}. Check the original ID and month. Use a new ID only for a new export.`);
   }
+  return saved;
 }
 
-function finishExport(db, id) {
-  const saved = readStatus(db, id);
+function saveRequest(db, id, month) {
+  db.prepare("INSERT INTO exports (id, month) VALUES (?, ?) ON CONFLICT(id) DO NOTHING").run(id, month);
+  readMatchingStatus(db, id, month);
+}
+
+function finishExport(db, id, month) {
+  const saved = readMatchingStatus(db, id, month);
   if (saved.status === "succeeded") return;
   const { csv, rows } = buildExport(saved.month);
   const sha256 = createHash("sha256").update(csv).digest("hex");
   // Two workers can both get this far. The first commit wins and the other
   // changes nothing, so the work may repeat but only one result is saved.
+  // The month check keeps this CSV out of a row that changed while we built it.
   db.prepare(
-    `UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = ? AND ${pendingResult}`,
-  ).run(rows, Buffer.byteLength(csv), sha256, csv, id);
+    `UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = ? AND month = ? AND ${pendingResult}`,
+  ).run(rows, Buffer.byteLength(csv), sha256, csv, id, saved.month);
 }
 
 // Selection does not reserve the row. If two workers pick the same ID,
@@ -136,8 +146,8 @@ function run(command, id, month) {
       id = nextPendingId(db);
       if (id === undefined) return JSON.stringify({ status: "idle" }) + "\n";
     }
-    if (command === "work" || command === "work-next") finishExport(db, id);
-    return JSON.stringify(readStatus(db, id)) + "\n";
+    if (["work", "work-checked", "work-next"].includes(command)) finishExport(db, id, month);
+    return JSON.stringify(readMatchingStatus(db, id, month)) + "\n";
   } finally {
     db.close();
   }
@@ -145,7 +155,9 @@ function run(command, id, month) {
 
 function validArgs(args) {
   const [command, id, month] = args;
-  if (command === "request") return args.length === 3 && idPattern.test(id) && monthPattern.test(month);
+  if (command === "request" || command === "work-checked") {
+    return args.length === 3 && idPattern.test(id) && monthPattern.test(month);
+  }
   if (command === "work-next" || command === "summary") return args.length === 1;
   return ["work", "status", "csv"].includes(command) && args.length === 2 && idPattern.test(id);
 }
@@ -158,7 +170,7 @@ if (import.meta.main) {
     // The reader went away. Anything already committed is still in SQLite.
     console.error("The output was not delivered.");
     if (args[0] === "work-next") console.error("Running work-next again can start a different export.");
-    if (["request", "work", "work-next"].includes(args[0])) console.error(recovery);
+    if (["request", "work", "work-checked", "work-next"].includes(args[0])) console.error(recovery);
     process.exitCode = 1;
   });
   if (args.length === 1 && args[0] === "--help") {

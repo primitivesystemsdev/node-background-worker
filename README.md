@@ -65,13 +65,15 @@ node first-export/app.mjs status november 2026-11
 
 Expect `{"id":"november","month":"2026-11","status":"pending"}`. Stop on an error or a different ID or month. If it already succeeded, skip to saving the CSV.
 
-For `pending` with no active worker, finish only November. If October is waiting too, `work-next` could pick it up first.
+**Using an older copy?** Check `node first-export/worker.mjs --help` from the starter root. If it omits `work-checked` and you have `app.mjs`, use `node first-export/app.mjs work november` only for a matching pending request with no active worker, then skip to saving the CSV. For 0.1.1, [use the original worker](#what-happens-if-a-reply-goes-missing).
+
+For `pending` with no active worker, finish only November. `work-checked` verifies the saved month before calculating or returning a saved result. `work-next` could pick up October first.
 
 ```sh
-node first-export/app.mjs work november
+node first-export/app.mjs work-checked november 2026-11
 ```
 
-Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
+Stop on any error. Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
 
 On macOS or Linux, save the finished report as `first-export/november.csv`.
 
@@ -87,7 +89,7 @@ node first-export/app.mjs save --check november 2026-11 november.csv
 
 This only reads. It returns `verified` when the file matches the saved export. On an error, check the ID, month and filename. Keep any existing file. Once you confirm the original request succeeded, choose an unused name if you need another copy.
 
-To see a replay, run `node first-export/app.mjs work november` again after it succeeds. It returns the saved receipt with the same SHA-256.
+Running `work-checked` again with the same ID and month returns the saved receipt with the same SHA-256.
 
 Have an app already? [Return the CSV from a request handler](#return-the-csv-from-a-node-app).
 
@@ -105,7 +107,9 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 
 ## What happens if a reply goes missing?
 
-**Used `@primitivesystemsdev/first-worker@0.1.1`?** That starter has no `app.mjs`. From the original `first-export/` directory, run `node worker.mjs status november`, substituting your ID. Stop on error or if the ID or month differs. Keep the original queue and skip setup. [Finish and save that export by ID](https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/docs/first-worker.md#save-a-csv-from-an-older-starter). Avoid `work-next` here because it can pick up another request.
+**Used `@primitivesystemsdev/first-worker@0.1.1` or the [Claude Code Templates guide](https://www.aitmpl.com/component/skills/development/first-node-csv-worker)?** That version has no `app.mjs`. In the original `first-export/`, run `node worker.mjs status november` with your ID. Stop on error or if the ID or month differs. Skip setup and `work-next`.
+
+A pending request runs the calculation in `worker.mjs` at pickup. Confirm the original code and inputs before you [finish and save by ID](https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/docs/first-worker.md#save-a-csv-from-an-older-starter). If you have this checkout, use the absolute path to [save-csv.mjs](first-export/save-csv.mjs) for that guide’s `SAVE_CSV` and check its digest there. [Try an edited report separately](REPORT-TRIAL.md) while earlier requests wait.
 
 **Used the [local preview](#save-a-request-from-a-page)?** Reopen that same app and choose **Check request**. The terminal example below uses a separate queue.
 
