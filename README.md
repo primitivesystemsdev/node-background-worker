@@ -12,11 +12,13 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **Restoring a backup?** If you find `first-export.sqlite-journal`, `first-export.sqlite-wal` or `first-export.sqlite-shm` without `first-export.sqlite`, stop. Keep the files together and locate the original queue or a consistent backup. An empty directory can still start a new queue.
 
+**Have a fresh copy and Node 24.24+ on 24.x?** [Recover a CSV after closing the terminal](#recover-an-export-after-a-lost-reply).
+
 **An export takes 90 seconds and the request times out in 10.** [Check whether one machine fits](https://primitivesystemsdev.github.io/examples/where/#report) before choosing a queue. The check runs in your browser and starts no job.
 
 **Waiting on an export?** [Time the calculation before setup](#can-the-export-stay-in-the-request). [Test your own TypeScript report](#use-your-function) from your app without picking up saved requests.
 
-**Have Git and Node 24.24+ on 24.x?** Try the worker without a GitHub account or Docker. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
+**Need the files?** [Download a pinned copy with Giget](INSTALL.md#download-the-starter-without-git) or clone with Git below. Use Node 24.24+ on 24.x. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
 
 ```sh
 mkdir -m 700 csv-worker &&
@@ -32,7 +34,7 @@ node --test first-export/demo.test.mjs
 
 Or open the folder in VS Code. In the Agents window’s **Run** menu or **Tasks: Run Task**, choose **Worker: Try a CSV after restart**.
 
-Expect one passing test. A new process finishes the saved export and verifies 100,000 rows. An earlier request stays pending. The test removes its temporary queue and leaves your checkout alone.
+Expect one passing test. A new process finishes the saved export and verifies 100,000 rows. An earlier request stays pending. The test removes its temporary queue. [Keep a CSV on disk](#recover-an-export-after-a-lost-reply).
 
 **Have VS Code and Docker?** Start Docker and [review the container](.devcontainer/devcontainer.json). If you trust this repository, [open a fresh copy in a Docker volume](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/primitivesystemsdev/node-background-worker). VS Code can install the Dev Containers extension, clone the current default branch and pull the Node 24.24.0 image. No worker starts automatically.
 
@@ -44,25 +46,32 @@ Or use **Dev Containers: Clone Repository in Container Volume...** in the VS Cod
 
 Using Plop? [Add a CSV worker to your generator menu](PLOP.md) and resume the saved export in a new terminal.
 
-To keep a request, start at the project root with write access to `first-export/`. Save a request for November. Use your own ID in place of `november` if you like.
+## Recover an export after a lost reply
+
+In a fresh copy, open Bash or Zsh at the root containing [`first-export/app.mjs`](first-export/app.mjs). Already tried to save? [Check the original request](#what-happens-if-a-reply-goes-missing) instead.
+
+Save one request and discard the reply. Keep the path printed by `pwd`.
 
 ```sh
-node first-export/app.mjs request november 2026-11
+pwd -P &&
+node first-export/app.mjs request november 2026-11 >/dev/null
 ```
 
-Once you see `pending`, close the terminal. Open a new one in the **same checkout or Docker volume**. Check the ID and month before pickup.
+Close the terminal. Reopen that folder on the same disk and compare `pwd -P` with the saved path. Even if the request reported an error, check it first. This only reads.
 
 ```sh
 node first-export/app.mjs status november 2026-11
 ```
 
-Stop on any error. If the status is `succeeded`, skip to saving the file. If it is `pending` and no worker is running, finish this request.
+Expect `{"id":"november","month":"2026-11","status":"pending"}`. Stop on an error or a different ID or month. If it already succeeded, skip to saving the CSV.
+
+For `pending` with no active worker, finish only November. If October is waiting too, `work-next` could pick it up first.
 
 ```sh
 node first-export/app.mjs work november
 ```
 
-Expect `succeeded`, 100,000 rows and 2,377,880 bytes. This leaves older requests alone. Keep `first-export/first-export.sqlite` private.
+Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Keep `first-export/first-export.sqlite` private.
 
 On macOS or Linux, save the finished report as `first-export/november.csv`.
 

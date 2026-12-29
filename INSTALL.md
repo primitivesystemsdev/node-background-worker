@@ -6,6 +6,18 @@ Run a SQLite export before creating your own GitHub repository. The local worker
 
 **Using Codespaces?** [Start in the browser terminal](#in-a-browser). Skip the local setup below. You don’t need Git or Node on your computer.
 
+## Download the starter without Git
+
+Use Node 24.24+ on 24.x and npm 11. In a private folder in Bash or Zsh, review [the pinned starter](https://github.com/primitivesystemsdev/node-background-worker/tree/2451cc491590cc419ee2d00abeb8101da6f0e880). This downloads Giget and the full project. Stop if `csv-worker` already exists or any command fails.
+
+```sh
+mkdir -m 700 csv-worker &&
+npx --workspaces=false --ignore-scripts --yes giget@3.3.2 'gh:primitivesystemsdev/node-background-worker#2451cc491590cc419ee2d00abeb8101da6f0e880' csv-worker &&
+cd csv-worker
+```
+
+Stay in `csv-worker/` and [recover November’s export](README.md#recover-an-export-after-a-lost-reply). Keep this guide open. The downloaded README predates this walkthrough.
+
 ## In a local checkout
 
 Use Git 2.49+, Node 24.24+ on 24.x and npm 11. Review the [pinned scripts and worker](https://github.com/primitivesystemsdev/node-background-worker/tree/dc4caee833512c65c8f53d81337653e4f43b0892/first-export). Start in a private directory in Bash or Zsh. Keep the `mkdir` check so an existing folder stops setup.
