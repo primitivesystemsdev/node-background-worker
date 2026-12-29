@@ -45,6 +45,9 @@ async function worker(args) {
     if (save && error.code === 2) {
       throw Object.assign(Error("Check the ID, YYYY-MM month and filename. Run node first-export/save-csv.mjs --help for naming rules."), { exitCode: 2 });
     }
+    if (args[0] === "work-checked" && error.code === 2) {
+      throw Object.assign(Error("Use work-checked ID YYYY-MM with a worker that supports it."), { exitCode: 2 });
+    }
     if (error.code === 2) throw Error("Check the request ID and YYYY-MM month.");
     if (error.stderr?.startsWith("Failed: No first-export.sqlite ") ||
         error.stderr?.startsWith("Failed: No export has this ID.") ||
@@ -131,8 +134,8 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   const loop = args.length === 1 && args[0] === "serve";
   const save = args[0] === "save" && args.length === (args[1] === "--check" ? 5 : 4);
-  if (!loop && !save && !["request", "status", "work", "csv"].includes(args[0])) {
-    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, serve, csv ID, save ID YYYY-MM OUTPUT.csv (new file in first-export/) or save --check ID YYYY-MM FILE.csv (existing file in first-export/).");
+  if (!loop && !save && !["request", "status", "work", "work-checked", "csv"].includes(args[0])) {
+    console.error("Use request ID YYYY-MM, status ID [YYYY-MM], work ID, work-checked ID YYYY-MM, serve, csv ID, save ID YYYY-MM OUTPUT.csv (new file in first-export/) or save --check ID YYYY-MM FILE.csv (existing file in first-export/).");
     process.exitCode = 2;
   } else {
     const month = args[0] === "status" && args.length === 3 ? args.pop() : undefined;
