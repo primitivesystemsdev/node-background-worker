@@ -1,6 +1,6 @@
 # Download a Node.js CSV worker for VS Code
 
-Use the two release assets `first-worker-v1.0.0.zip` and `SHA256SUMS`. Keep them in the same folder. If you already requested a report, reopen that workspace and check its status first. A fresh download has a separate queue.
+[Download the two assets](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) named `first-worker-v1.0.0.zip` and `SHA256SUMS`. Keep them in the same folder. If you already requested a report, reopen that workspace and check its status first. A fresh download has a separate queue.
 
 ## Check and open the project
 

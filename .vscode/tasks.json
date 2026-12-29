@@ -38,15 +38,18 @@
     },
     {
       "label": "Worker: Save November request",
-      "detail": "Saves the request without building the CSV. Safe to repeat.",
+      "detail": "New request only. If the reply went missing, use Check November status in the original workspace.",
       "type": "process",
       "command": "node",
       "args": [
-        "worker.mjs",
+        "first-export/app.mjs",
         "request",
         "november",
         "2026-11"
       ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {
@@ -62,31 +65,39 @@
     },
     {
       "label": "Worker: Check November status",
-      "detail": "Prints pending or succeeded. Save the request first.",
+      "detail": "Read the saved request without running it. Stop if the queue, ID or month differs.",
       "type": "process",
       "command": "node",
       "args": [
-        "worker.mjs",
+        "first-export/app.mjs",
         "status",
-        "november"
+        "november",
+        "2026-11"
       ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {
       "label": "Worker: Finish November by ID",
-      "detail": "Builds November if it is pending. Returns the saved result on replay.",
+      "detail": "For a pending request with no worker running. Check the ID and month before calculating or returning a result.",
       "type": "process",
       "command": "node",
       "args": [
-        "worker.mjs",
-        "work",
-        "november"
+        "first-export/app.mjs",
+        "work-checked",
+        "november",
+        "2026-11"
       ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {
       "label": "Worker: Run November and check replay",
-      "detail": "Save the request, finish it, check its status and repeat the same work by ID.",
+      "detail": "Fresh trial only. Save November, finish it, check status and replay the same ID and month.",
       "dependsOn": [
         "Worker: Save November request",
         "Worker: Finish November by ID",
@@ -96,10 +107,14 @@
       "type": "process",
       "command": "node",
       "args": [
-        "worker.mjs",
-        "work",
-        "november"
+        "first-export/app.mjs",
+        "work-checked",
+        "november",
+        "2026-11"
       ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
       "problemMatcher": []
     },
     {

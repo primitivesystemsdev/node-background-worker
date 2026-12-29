@@ -18,7 +18,9 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **Waiting on an export?** [Time the calculation before setup](#can-the-export-stay-in-the-request). [Test your own TypeScript report](#use-your-function) from your app without picking up saved requests.
 
-**Need the files?** [Download a pinned copy with Giget](INSTALL.md#download-the-starter-without-git) or clone with Git below. Use Node 24.24+ on 24.x. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
+**No Git or npm?** [Download the CSV worker ZIP](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) and [check the files](devcontainer-download/README.md). It includes the five steps below as terminal commands and manual VS Code tasks. Open `FIRST-WORKER.md` in the extracted folder.
+
+**Need the full repo?** [Download a pinned copy with Giget](INSTALL.md#download-the-starter-without-git) or clone with Git below. Use Node 24.24+ on 24.x. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
 
 ```sh
 mkdir -m 700 csv-worker &&
@@ -101,7 +103,9 @@ When every pending request is ready to run, [pick up the oldest one](first-expor
 
 For an editable TypeScript example, [try a stock forecast or invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.15.1+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/docs/first-worker.md#start-without-a-function).
 
-**To save a request in this checkout**, choose **Tasks: Run Task** and select **Worker: Run November and check replay**. This runs the named request twice and shows the saved result on the second run. Choose **Worker: Run offline tests** to exercise two workers racing to finish the same request.
+**In VS Code**, open the project root and choose **Tasks: Run Task**. For a fresh trial, **Worker: Run November and check replay** saves the request, finishes it and returns the same receipt on replay. **Worker: Run offline tests** exercises two workers racing to finish the same request.
+
+**Already tried to save?** In the original workspace, choose **Worker: Check November status**. Stop on error. For `pending` with no worker running, choose **Worker: Finish November by ID**. It checks both `november` and `2026-11`. For `succeeded`, skip to the `save` or `save --check` command above.
 
 **Using Turborepo?** [Import the worker as an npm workspace](first-export/README.md#add-the-worker-to-a-turborepo) and check the saved request with three uncached tasks.
 
