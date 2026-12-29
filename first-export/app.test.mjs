@@ -228,6 +228,7 @@ test("save publishes a finished CSV once and --check verifies it without writing
   const other = reply(app("request", "other", "2026-12"));
   const pending = reply(app("request", "weekly", "2026-11"));
   refused("weekly", "2026-11", "november.csv");
+  refused("--stdout", "weekly", "2026-11");
   assert.deepEqual(reply(app("status", "weekly")), pending);
 
   const done = reply(app("work", "weekly"));
@@ -240,6 +241,11 @@ test("save publishes a finished CSV once and --check verifies it without writing
   const expected = "account,month,row,total_cents\n" +
     Array.from({ length: 100_000 }, (_, i) => `alice,2026-11,${i},${(17 * i) % 997}\n`).join("");
   const before = files();
+  refused("--stdout", "weekly", "2026-12");
+  const pipe = app("save", "--stdout", "weekly", "2026-11");
+  assert.equal(pipe.status, 0, pipe.stderr);
+  assert.ok(pipe.stdout === expected, "Expected the complete CSV without a receipt");
+  assert.deepEqual(files(), before);
   const saved = reply(app("save", "weekly", "2026-11", "november.csv"));
   assert.deepEqual(saved, {
     id: "weekly", month: "2026-11", status: "saved",
@@ -284,15 +290,16 @@ test("save rejects a wrong cwd, an ambiguous root and other argument shapes", t 
   const valid = ["weekly", "2026-11", "november.csv"];
 
   const check = ["--check", ...valid];
+  const pipe = ["--stdout", ...valid.slice(0, 2)];
 
   for (const args of [[], ["--help"], valid.slice(0, 1), valid.slice(0, 2), [...valid, "extra"],
-    check.slice(0, 3), [...check, "extra"], [...valid, "--check"]]) {
+    check.slice(0, 3), [...check, "extra"], pipe.slice(0, 2), [...pipe, "output.csv"], [...valid, "--check"]]) {
     const result = save(root, ...args);
     assert.ok([1, 2].includes(result.status), `save ${args.join(" ")}: ${result.status}`);
     assert.equal(result.stdout, "");
   }
   for (const cwd of [join(root, "first-export"), elsewhere.root]) {
-    for (const args of [valid, check]) {
+    for (const args of [valid, check, pipe]) {
       const result = save(cwd, ...args);
       assert.equal(result.status, 1);
       assert.match(result.stderr, /app root/);
@@ -303,7 +310,7 @@ test("save rejects a wrong cwd, an ambiguous root and other argument shapes", t 
 
   reply(run("first-export/worker.mjs", "request", "older", "2026-10"));
   const before = readFileSync(join(root, "first-export.sqlite"));
-  for (const args of [valid, check]) {
+  for (const args of [valid, check, pipe]) {
     const ambiguous = save(root, ...args);
     assert.equal(ambiguous.status, 1);
     assert.match(ambiguous.stderr, /app root/);
