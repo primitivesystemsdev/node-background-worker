@@ -20,15 +20,16 @@ The request creates `first-export.sqlite` and reports `pending`. Use a stable ID
 
 ## Finish the work in another process
 
-From the same directory, run
+Back in the original directory, run `node worker.mjs status november`. Look for ID `november` and month `2026-11`. Stop if the read fails or either value differs. If the export already succeeded, skip to saving the CSV.
+
+For a pending request with no active worker, finish November and read the result. If you opened last year’s queue by mistake, `work-checked` refuses to build a CSV for the wrong month.
 
 ```sh
-node worker.mjs work november
-node worker.mjs status november
-node worker.mjs work november
+node worker.mjs work-checked november 2026-11 &&
+  node worker.mjs status november
 ```
 
-The second worker finds a finished result. Both report 100,000 rows and 2,377,880 bytes. The SHA-256 for November 2026 is `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
+Expect `succeeded` with 100,000 rows and 2,377,880 bytes. The SHA-256 for November 2026 is `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
 
 To save a copy on macOS or Linux, choose a new filename in this directory.
 
@@ -56,7 +57,7 @@ After the steps above, it prints `{"pending":0,"completed":1}`. `pending` counts
 
 When `pending` is above zero, choose a request before starting the worker.
 
-- `node worker.mjs work ID` finishes only the request you name. Use it when you know the ID.
+- `node worker.mjs work-checked ID YYYY-MM` finishes the named request only if the saved month matches. `work ID` checks the ID alone.
 - `node worker.mjs work-next` finishes the oldest pending request, which may not be the one you expect.
 
 The counts don't tell you whether a worker is running, stuck or healthy. A request stays `pending` until its result is saved, even while a worker is building it. Use `node worker.mjs status ID` to check one request.
