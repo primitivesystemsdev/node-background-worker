@@ -96,6 +96,8 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 
 ## What happens if a reply goes missing?
 
+**Used `@primitivesystemsdev/first-worker@0.1.1`?** That starter has no `app.mjs`. From the original `first-export/` directory, run `node worker.mjs status november`, substituting your ID. Stop on error or if the ID or month differs. Keep the original queue and skip setup. [Finish and save that export by ID](https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/docs/first-worker.md#save-a-csv-from-an-older-starter). Avoid `work-next` here because it can pick up another request.
+
 **Used the [local preview](#save-a-request-from-a-page)?** Reopen that same app and choose **Check request**. The terminal example below uses a separate queue.
 
 **Used `demo.mjs --request-only` or `npm run csv:request`?** [Check `demo-november`](INSTALL.md#check-the-demo) in the original project. The VS Code task **Worker: Save November request** uses a different ID.
