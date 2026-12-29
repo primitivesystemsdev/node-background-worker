@@ -38,6 +38,12 @@ node save-csv.mjs november 2026-11 november.csv
 
 The command checks the ID, month, byte count and SHA-256 before writing. It uses a hard link to put the complete CSV in place. A pending request leaves no empty file. An existing file stays untouched, even if empty. If you lose the reply, run `node save-csv.mjs --check november 2026-11 november.csv` before another save. It only reads and returns `verified` when the file matches the saved export. From the app root, use `node first-export/app.mjs save --check november 2026-11 november.csv`. Keep the CSV and any leftover `.save-csv-*.tmp` files private.
 
+To send the finished CSV to another program, use
+`node save-csv.mjs --stdout november 2026-11` in this directory. Check both
+exit codes before trusting the result. From the app root, [try a byte
+count](../README.md#send-a-verified-csv-to-a-pipe) or [check an existing
+file in Warp](../README.md#verify-a-saved-csv-in-warp).
+
 ## Check the backlog before picking a request
 
 From the same directory, run

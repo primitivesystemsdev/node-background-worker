@@ -1,6 +1,6 @@
 // Node 24.24+ on 24.x or 26.15.1+ on 26.x, macOS or Linux. Copies one finished
-// CSV out of SQLite into a new file, or checks an existing file against it.
-// Never runs the worker or changes the queue.
+// CSV out of SQLite into a new file, checks an existing file against it or
+// writes the verified bytes to stdout. Never runs the worker or changes the queue.
 import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -16,6 +16,7 @@ const outputPattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv$/;
 const usage = `Usage:
   node save-csv.mjs ID YYYY-MM OUTPUT.csv          Save a finished export as a new file
   node save-csv.mjs --check ID YYYY-MM OUTPUT.csv  Compare an existing file, read-only
+  node save-csv.mjs --stdout ID YYYY-MM            Write the verified CSV to stdout, read-only
   node save-csv.mjs --help                         Print this help
 
 Run this in the private local directory that contains ${database}. Use the
@@ -30,14 +31,18 @@ download may already exist. Run --check with the same ID, month and filename.
 If every byte matches, it prints the receipt with status "verified". Matching
 bytes do not identify who created the file. The export runs only in the worker.
 
-The JSON receipt reports the stored row count. This command checks the byte
-count and SHA-256 against the stored file before saving. It requires a local
-disk with hard link support.
+The JSON receipt reports the stored row count. All three modes check the
+month, byte count, SHA-256 and UTF-8 before writing any output. Saving a
+new file requires a local disk with hard link support.
 
-If this is killed midway, it can leave a private .save-csv-*.tmp file here. You
+--stdout writes only the original CSV bytes. It
+creates no file and prints no receipt. In a pipeline, check the exit status of
+this command as well as the program reading from it.
+
+If saving a new file stops midway, it can leave a private .save-csv-*.tmp file here. You
 can delete that file once no save is running.
 
-Exit codes: 0 saved or verified, 1 failed, 2 bad arguments
+Exit codes: 0 saved, verified or streamed, 1 failed, 2 bad arguments
 `;
 
 // Messages that are safe to print. Other errors can contain paths or data.
@@ -143,36 +148,42 @@ function checkExisting(csv, output) {
   }
 }
 
-function run(check, id, month, file) {
+function run(mode, id, month, file) {
   const { csv, ...receipt } = readVerified(id, month);
+  if (mode === "--stdout") return csv; // Still bytes, never decoded.
+  const check = mode === "--check";
   if (check) checkExisting(csv, file);
   else saveNew(csv, file);
   return JSON.stringify({ id, month, status: check ? "verified" : "saved", ...receipt, file }) + "\n";
 }
 
-function validArgs(args) {
+function validArgs(mode, args) {
   const [id, month, output] = args;
-  return args.length === 3 && idPattern.test(id) && monthPattern.test(month) && outputPattern.test(output);
+  const validOutput = mode === "--stdout" ? args.length === 2 : args.length === 3 && outputPattern.test(output);
+  return validOutput && idPattern.test(id) && monthPattern.test(month);
 }
 
+const lostOutput = {
+  "--check": "The output was not delivered. Nothing was changed. It is safe to run the same check again.",
+  "--stdout": "The CSV was not fully delivered. Discard any partial output. The queue was not changed.",
+  save: "The output was not delivered. Any requested CSV was already saved. For a receipt, run --check with the same ID, month and filename.",
+};
+
 const args = process.argv.slice(2);
-const check = args[0] === "--check";
-if (check) args.shift();
+const mode = args[0] === "--check" || args[0] === "--stdout" ? args.shift() : "save";
 process.stdout.on("error", () => {
-  // The reader went away. A receipt is only written after the file is in place.
-  console.error(check
-    ? "The output was not delivered. Nothing was changed. It is safe to run the same check again."
-    : "The output was not delivered. Any requested CSV was already saved. For a receipt, run --check with the same ID, month and filename.");
+  // A pipe can close after some CSV bytes have already reached the reader.
+  console.error(lostOutput[mode]);
   process.exitCode = 1;
 });
-if (!check && args.length === 1 && args[0] === "--help") {
+if (mode === "save" && args.length === 1 && args[0] === "--help") {
   process.stdout.write(usage);
-} else if (!validArgs(args)) {
+} else if (!validArgs(mode, args)) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
 } else {
   try {
-    process.stdout.write(run(check, ...args));
+    process.stdout.write(run(mode, ...args));
   } catch (error) {
     console.error(`Failed: ${error instanceof Failure ? error.message : "Unexpected error. Check this directory and try again."}`);
     process.exitCode = 1;

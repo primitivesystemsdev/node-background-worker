@@ -1,0 +1,30 @@
+---
+name: Check a saved CSV after a lost worker reply
+description: >-
+  Compare a local file with one finished export in this checkout.
+  Starts no job and writes no CSV.
+tags: [csv, node, sqlite]
+shells: [bash, zsh]
+command: |-
+  (
+    printf 'Original checkout path (paste the saved pwd -P output): ' >&2
+    IFS= read -r original_dir || exit 1
+    current_dir=$(pwd -P) || exit 1
+    if [ -z "$original_dir" ] || [ "$original_dir" != "$current_dir" ]; then
+      printf '%s\n' 'Stop. Return to the original checkout and disk.' >&2
+      exit 1
+    fi
+    if [ ! -d first-export ] || [ -L first-export ]; then
+      printf '%s\n' 'Stop. Check the original first-export directory.' >&2
+      exit 1
+    fi
+    for helper in first-export/app.mjs first-export/save-csv.mjs; do
+      if [ ! -f "$helper" ] || [ -L "$helper" ]; then
+        printf '%s\n' 'Stop. Check the original export scripts.' >&2
+        exit 1
+      fi
+    done
+    printf 'Original ID, month and filename separated by spaces: ' >&2
+    IFS=' ' read -r export_id export_month csv_file || exit 1
+    node first-export/app.mjs save --check "$export_id" "$export_month" "$csv_file"
+  )

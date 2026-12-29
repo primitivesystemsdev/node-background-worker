@@ -133,6 +133,39 @@ node --test first-export/worker.test.mjs
 
 To change the calculation, start with `buildExport`. Use a fresh ID after editing. [Try a two-row export](first-export/README.md#change-the-calculation) to see every row.
 
+### Verify a saved CSV in Warp
+
+In a trusted Git checkout, open the original project root in Bash or Zsh.
+Review the [repository workflow](.warp/workflows/check-export.yaml) and
+the [app command](first-export/app.mjs) first. In [Warp’s workflow search](https://docs.warp.dev/terminal/entry/yaml-workflows/)
+choose **Check a saved CSV after a lost worker reply**.
+
+Paste the original `pwd -P` path on one line without quotes. Then enter
+the original ID, month and filename, for example `november 2026-11 november.csv`.
+The workflow runs the same `save --check` command as above. Look for
+`verified`. An identical path on a replacement disk can still be a different
+queue. If you're unsure which copy you used, stop.
+
+### Send a verified CSV to a pipe
+
+To read the finished result directly from SQLite, check that
+`node first-export/save-csv.mjs --help` lists `--stdout`. Run the following
+in Bash or Zsh from the original checkout root.
+
+```bash
+(
+  set -o pipefail
+  bytes=$(node first-export/app.mjs save --stdout november 2026-11 | wc -c) &&
+    printf '%s\n' "$bytes"
+)
+```
+
+Expect `2377880` for the sample. The app buffers up to 4 MiB. It checks the
+month, size, SHA-256 and UTF-8 before sending the bytes. Read both exit
+statuses before trusting a result. Discard partial output if either command
+fails. To save a file, use the save command above. Shell redirection can
+empty a file before the check starts.
+
 ### Check a CSV with Codex or Copilot
 
 The [optional project skill](skills/check-csv-export/SKILL.md) checks two things separately. Did the job finish in SQLite? Does the file in `first-export/` match the result? Review the skill first. In a full template checkout, install it offline with GitHub CLI 2.94.0.

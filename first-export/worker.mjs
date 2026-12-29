@@ -20,7 +20,7 @@ const usage = `Usage:
   node worker.mjs work-next           Finish the oldest pending export
   node worker.mjs status ID           Print pending or succeeded as JSON
   node worker.mjs summary             Print pending and completed counts as JSON
-  node worker.mjs csv ID              Write the finished CSV to stdout
+  node worker.mjs csv ID              Write the CSV by ID without verifying its digest
   node worker.mjs --help              Print this help
 
 ID is 1 to 64 letters, digits, dots, underscores or hyphens, starting with a
@@ -29,6 +29,9 @@ letter or digit. Reuse it when you retry. Data is saved in ./${file}.
 Lost a reply? ${recovery}
 Running work-next again can start a different export.
 You can repeat work-checked with the original ID and month.
+
+If your starter includes save-csv.mjs, check its --help for --stdout.
+Use it with the original ID and month to verify the CSV before piping it.
 
 To finish all pending exports, run work-next until it returns {"status":"idle"}.
 

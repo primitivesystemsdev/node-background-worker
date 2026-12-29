@@ -41,17 +41,18 @@ async function run(script, ...args) {
     stdio: ["ignore", "pipe", "pipe"],
     timeout: 30_000,
   });
-  const output = { stdout: "", stderr: "" };
+  const chunks = { stdout: [], stderr: [] };
   for (const name of ["stdout", "stderr"]) {
-    child[name].setEncoding("utf8").on("data", (text) => (output[name] += text));
+    child[name].on("data", (chunk) => chunks[name].push(chunk));
   }
   const [code] = await once(child, "close");
-  return { code, ...output };
+  const bytes = Buffer.concat(chunks.stdout);
+  return { code, bytes, stdout: bytes.toString(), stderr: Buffer.concat(chunks.stderr).toString() };
 }
 
 const save = (...args) => run(saver, ...args);
 
-// Close the reading end before the command can write its receipt.
+// Close the reading end before the command can write its output.
 async function saveWithLostStdout(...args) {
   const child = spawn(process.execPath, [saver, ...args], {
     cwd: dir,
@@ -140,6 +141,11 @@ test("a finished worker result is saved once, and only when it is ready", async 
     sha256: "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e",
     file: "november.csv",
   };
+  // This result is larger than a pipe buffer.
+  const streamed = await save("--stdout", "november", "2026-11");
+  assert.equal(streamed.code, 0, streamed.stderr);
+  assert.equal(digest(streamed.bytes), expected.sha256);
+  assert.deepEqual(snapshot(), ready);
   assertSaved(await save("november", "2026-11", "november.csv"), expected, ready);
 
   // If this reply is lost too, the name stays taken and a new one works.
@@ -240,6 +246,45 @@ test("check rejects a wrong month, missing file or different file without change
   assert.deepEqual(snapshot(), before);
 });
 
+test("stdout delivers only the original bytes and changes nothing", async () => {
+  // A byte order mark, multibyte text and no final newline.
+  const csv = '\ufeffaccount,note\r\nalice,"café 東京\nsecond line"';
+  createQueue(completed("text", csv, 1));
+  const before = snapshot();
+  const result = await save("--stdout", "text", month);
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(result.bytes, Buffer.from(csv));
+  assertPrivate(result.stderr);
+
+  const lost = await saveWithLostStdout("--stdout", "text", month);
+  assertFailure(lost, 1, /not fully delivered/);
+  assert.doesNotMatch(lost.stderr, /saved/i);
+  assert.deepEqual(snapshot(), before);
+});
+
+test("stdout sends no bytes or identifiers when validation fails", async () => {
+  assertFailure(await save("--stdout", "secret-ready", month), 1);
+  assert.deepEqual(snapshot(), {});
+
+  createQueue(
+    completed("secret-ready"),
+    { ...completed("secret-pending"), rows: null, bytes: null, sha256: null, csv: null },
+    { ...completed("secret-changed"), csv: smallCsv.replace(",17\n", ",18\n") },
+  );
+  const before = snapshot();
+  for (const [id, requested, message] of [
+    ["secret-ready", "2027-03", /different month/],
+    ["secret-absent", month, /No export/],
+    ["secret-pending", month, /pending/],
+    ["secret-changed", month, /does not match/],
+  ]) {
+    const result = await save("--stdout", id, requested);
+    assertFailure(result, 1, message);
+    assert.doesNotMatch(result.stderr, /secret-|2027-/);
+    assert.deepEqual(snapshot(), before, id);
+  }
+});
+
 test("simultaneous saves to one filename deliver one complete result", async () => {
   const records = [completed("first"), completed("second", "account,total\nalice,42\n", 1)];
   createQueue(...records);
@@ -276,6 +321,7 @@ test("an inconsistent or incomplete receipt saves nothing", async () => {
   const before = snapshot();
   for (const id of Object.keys(broken)) {
     assertFailure(await save(id, month, "result.csv"), 1);
+    assertFailure(await save("--stdout", id, month), 1);
     assert.deepEqual(snapshot(), before, id);
   }
 });
@@ -283,7 +329,7 @@ test("an inconsistent or incomplete receipt saves nothing", async () => {
 test("help works in an empty directory", async () => {
   const help = await save("--help");
   assert.equal(help.code, 0, help.stderr);
-  assert.match(help.stdout, /save-csv\.mjs/);
+  assert.match(help.stdout, /save-csv\.mjs --stdout ID YYYY-MM /);
   assert.deepEqual(snapshot(), {});
 });
 
@@ -301,6 +347,15 @@ test("invalid arguments exit 2 without writing or repeating them", async () => {
     ["--check", "small", month],
     ["--check", "small", month, "../small.csv"],
     ["small", month, "small.csv", "--check"],
+    ["--stdout"],
+    ["--stdout", "--help"],
+    ["--stdout", "small"],
+    ["--stdout", "small", month, "small.csv"],
+    ["--stdout", "../small", month],
+    ["--stdout", "small", "2027-13"],
+    ["--stdout", "--check", "small", month],
+    ["--check", "--stdout", "small", month],
+    ["small", month, "--stdout"],
     ...["", "../small", "-small", "small\n", "n".repeat(65)].map((id) => [id, month, "small.csv"]),
     ...["2027-13", "2027-2", "2027-02\n"].map((value) => ["small", value, "small.csv"]),
     ...[
