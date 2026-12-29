@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}"
+  },
+  "presentation": {
+    "reveal": "always",
+    "panel": "shared",
+    "clear": false,
+    "showReuseMessage": false
+  },
+  "tasks": [
+    {
+      "label": "CSV 0 · Try a restart in a temporary queue",
+      "detail": "Check that November finishes while an older request stays pending. The test removes its queue.",
+      "type": "process",
+      "command": "node",
+      "args": ["--test", "first-export/demo.test.mjs"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CSV 1 · Request November",
+      "detail": "Save the request in first-export/ and leave it pending. Close the terminal after this step.",
+      "type": "process",
+      "command": "node",
+      "args": ["first-export/app.mjs", "request", "november", "2026-11"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CSV 2 · Check November",
+      "detail": "Look up the original ID and month. Run this after a lost reply.",
+      "type": "process",
+      "command": "node",
+      "args": ["first-export/app.mjs", "status", "november", "2026-11"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CSV 3 · Finish November for 2026-11",
+      "detail": "Only for a pending request with no worker running. Checks the ID and month before pickup or replay.",
+      "type": "process",
+      "command": "node",
+      "args": ["first-export/app.mjs", "work-checked", "november", "2026-11"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CSV 4 · Save november.csv",
+      "detail": "Use once after success. Leaves any existing file in place.",
+      "type": "process",
+      "command": "node",
+      "args": ["first-export/app.mjs", "save", "november", "2026-11", "november.csv"],
+      "problemMatcher": []
+    },
+    {
+      "label": "CSV 5 · Verify november.csv",
+      "detail": "Read the file and compare it with the saved receipt. Run this if you missed the save reply.",
+      "type": "process",
+      "command": "node",
+      "args": ["first-export/app.mjs", "save", "--check", "november", "2026-11", "november.csv"],
+      "problemMatcher": []
+    }
+  ]
+}
