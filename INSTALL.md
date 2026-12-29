@@ -2,29 +2,29 @@
 
 Run a SQLite export before creating your own GitHub repository. The local worker uses JavaScript and needs no npm install. The [optional TypeScript job](first-export/jobs/csv-export.ts) streams the same CSV.
 
-**Already asked for a CSV?** Check [`demo-november`](#check-the-demo) from this guide or [`november`](README.md#what-happens-if-a-reply-goes-missing) from the README or VS Code task. Use the original folder. A new copy won’t have your queue.
+**Already asked for a CSV?** Check [`demo-november`](#check-the-demo) from this guide or [`november`](README.md#recover-an-export-after-a-lost-reply) from the README or VS Code task. Use the original folder. A new copy won’t have your queue.
 
 **Using Codespaces?** [Start in the browser terminal](#in-a-browser). Skip the local setup below. You don’t need Git or Node on your computer.
 
 ## Download the starter without Git
 
-Use Node 24.24+ on 24.x and npm 11. In a private folder in Bash or Zsh, review [the pinned starter](https://github.com/primitivesystemsdev/node-background-worker/tree/2451cc491590cc419ee2d00abeb8101da6f0e880). This downloads Giget and the full project. Stop if `csv-worker` already exists or any command fails.
+Use Node 24.24+ on 24.x and npm 11. In a private folder in Bash or Zsh, review [the pinned starter](https://github.com/primitivesystemsdev/node-background-worker/tree/9c810aef92dcb830d7bf9a35c1c7bcef3ca0fa24). This downloads Giget and the full project. Stop if `csv-worker` already exists or any command fails.
 
 ```sh
 mkdir -m 700 csv-worker &&
-npx --workspaces=false --ignore-scripts --yes giget@3.3.2 'gh:primitivesystemsdev/node-background-worker#2451cc491590cc419ee2d00abeb8101da6f0e880' csv-worker &&
+npx --workspaces=false --ignore-scripts --yes giget@3.3.2 'gh:primitivesystemsdev/node-background-worker#9c810aef92dcb830d7bf9a35c1c7bcef3ca0fa24' csv-worker &&
 cd csv-worker
 ```
 
-Stay in `csv-worker/` and [recover November’s export](README.md#recover-an-export-after-a-lost-reply). Keep this guide open. The downloaded README predates this walkthrough.
+Stay in `csv-worker/` and [recover November’s export](README.md#recover-an-export-after-a-lost-reply). Open the README in that folder. If you already asked for November, start at the status check.
 
 ## In a local checkout
 
-Use Git 2.49+, Node 24.24+ on 24.x and npm 11. Review the [pinned scripts and worker](https://github.com/primitivesystemsdev/node-background-worker/tree/dc4caee833512c65c8f53d81337653e4f43b0892/first-export). Start in a private directory in Bash or Zsh. Keep the `mkdir` check so an existing folder stops setup.
+Use Git 2.49+, Node 24.24+ on 24.x and npm 11. Review the [pinned scripts and worker](https://github.com/primitivesystemsdev/node-background-worker/tree/9c810aef92dcb830d7bf9a35c1c7bcef3ca0fa24/first-export). Start in a private directory in Bash or Zsh. Keep the `mkdir` check so an existing folder stops setup.
 
 ```sh
 mkdir -m 700 csv-worker &&
-git clone --depth=1 --revision=dc4caee833512c65c8f53d81337653e4f43b0892 https://github.com/primitivesystemsdev/node-background-worker.git csv-worker &&
+git clone --depth=1 --revision=9c810aef92dcb830d7bf9a35c1c7bcef3ca0fa24 https://github.com/primitivesystemsdev/node-background-worker.git csv-worker &&
 npm --prefix csv-worker/first-export --offline --ignore-scripts --silent run csv:request
 ```
 
@@ -52,7 +52,7 @@ Git checks out this revision with a detached HEAD. For your own repository, use 
 
 You need a GitHub account with Codespaces access. The [github.dev editor](https://docs.github.com/en/codespaces/the-githubdev-web-based-editor) has no terminal. Check your [Codespaces allowance](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) first. GitHub meters compute and storage, including the container image.
 
-Review the [dev container](.devcontainer/devcontainer.json) and the [export scripts](https://github.com/primitivesystemsdev/node-background-worker/tree/ad2deee59f8aa8382ea190266d919e3478cbaaab/first-export) (`demo.mjs`, `worker.mjs`, `app.mjs` and `save-csv.mjs`). Opening the workspace starts no worker.
+Review the [dev container](.devcontainer/devcontainer.json) and the [export scripts](https://github.com/primitivesystemsdev/node-background-worker/tree/9c810aef92dcb830d7bf9a35c1c7bcef3ca0fa24/first-export) (`demo.mjs`, `worker.mjs`, `app.mjs` and `save-csv.mjs`). Opening the workspace starts no worker.
 
 If you’re already in a codespace, stay there. Otherwise, on the [template](https://github.com/primitivesystemsdev/node-background-worker), choose **Use this template → Open in a codespace**. GitHub copies the current files, so check for changes before running them. You don’t need to create a repository or install packages.
 
