@@ -1,0 +1,4 @@
+interface:
+  display_name: "Check CSV export"
+  short_description: "Check one saved month and its local CSV"
+  default_prompt: "Use $check-csv-export to check my original export and any saved file without starting work."
