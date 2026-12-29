@@ -4,6 +4,8 @@ Run a SQLite export before creating your own GitHub repository. The local worker
 
 **Already asked for a CSV?** Check [`demo-november`](#check-the-demo) from this guide or [`november`](README.md#recover-an-export-after-a-lost-reply) from the README or VS Code task. Use the original folder. A new copy won’t have your queue.
 
+**Just need the local worker?** [Get the small ZIP and checksums](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) and [verify the download](devcontainer-download/README.md). Open `FIRST-WORKER.md` inside. It uses `november` and needs no Git or npm.
+
 **Using Codespaces?** [Start in the browser terminal](#in-a-browser). Skip the local setup below. You don’t need Git or Node on your computer.
 
 ## Download the starter without Git
