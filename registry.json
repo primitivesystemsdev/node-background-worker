@@ -6,8 +6,8 @@
     {
       "name": "first-export",
       "type": "registry:item",
-      "title": "First Node.js background worker",
-      "description": "Queue a 100,000-row CSV report in a local Node.js or Next.js app. Run the background job in another terminal and reopen the SQLite receipt. Reserve a new first-export/ directory.",
+      "title": "First background worker for a CSV export",
+      "description": "Queue a 100,000-row CSV export in a local Node.js or Next.js app. Run the background worker in another terminal and reopen the SQLite receipt. Reserve a new first-export/ directory.",
       "files": [
         {
           "path": "first-export/.gitignore",
@@ -45,7 +45,7 @@
           "target": "~/first-export/app.mjs"
         }
       ],
-      "docs": "From the app root on Node 24.24+ (24.x), try node first-export/demo.mjs. For your own ID, run node first-export/app.mjs request report-1 2026-11. In another terminal run node first-export/app.mjs work report-1 and then node first-export/app.mjs status report-1 2026-11. To save a finished report on macOS or Linux, run node first-export/app.mjs save report-1 2026-11 report.csv. Use a new filename in first-export/. Running worker.mjs directly from the root can create a separate, unignored database. Keep first-export/first-export.sqlite private."
+      "docs": "From the app root on Node 24.24+ (24.x), try node first-export/demo.mjs. For a new report, run node first-export/app.mjs request report-1 2026-11. In another terminal or after a lost reply, run node first-export/app.mjs status report-1 2026-11. Stop on error. If pending, run node first-export/app.mjs work-checked report-1 2026-11. After success on macOS or Linux, run node first-export/app.mjs save report-1 2026-11 report.csv. Use a new filename in first-export/. Running worker.mjs directly from the root can create a separate, unignored database. Keep first-export/first-export.sqlite private."
     },
     {
       "name": "first-export-nx",
