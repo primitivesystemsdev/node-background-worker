@@ -8,7 +8,7 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 ## Start here
 
-**Already requested a CSV?** [Check it in the original checkout, volume or codespace](#what-happens-if-a-reply-goes-missing). A fresh copy won't have your queue.
+**Already requested a CSV?** [Check it in the original checkout, volume or codespace](#what-happens-if-a-reply-goes-missing). A fresh copy won't have your queue. [Check with Codex or Copilot](#check-a-csv-with-codex-or-copilot).
 
 **Restoring a backup?** If you find `first-export.sqlite-journal`, `first-export.sqlite-wal` or `first-export.sqlite-shm` without `first-export.sqlite`, stop. Keep the files together and locate the original queue or a consistent backup. An empty directory can still start a new queue.
 
@@ -132,6 +132,21 @@ node --test first-export/worker.test.mjs
 ```
 
 To change the calculation, start with `buildExport`. Use a fresh ID after editing. [Try a two-row export](first-export/README.md#change-the-calculation) to see every row.
+
+### Check a CSV with Codex or Copilot
+
+The [optional project skill](skills/check-csv-export/SKILL.md) checks two things separately. Did the job finish in SQLite? Does the file in `first-export/` match the result? Review the skill first. In a full template checkout, install it offline with GitHub CLI 2.94.0.
+
+```sh
+test ! -e .agents/skills/check-csv-export &&
+test ! -L .agents/skills/check-csv-export &&
+gh skill install --from-local . check-csv-export --scope project --agent codex &&
+gh skill list --scope project --agent github-copilot
+```
+
+Both clients share the project copy. Use `$check-csv-export` in Codex or `/check-csv-export` in Copilot CLI. For example, “I lost the reply saving `november.csv` for ID `november`, month `2026-11`. Check both receipts without running work.”
+
+The template ignores this local copy because GitHub CLI records a path to your checkout. To uninstall, remove only the `.agents/skills/check-csv-export/` folder you added.
 
 ## Return the CSV from a Node app
 
