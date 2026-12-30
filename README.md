@@ -113,7 +113,7 @@ For an editable TypeScript example, [try a stock forecast or invoice worker](#te
 
 **Used `@primitivesystemsdev/first-worker@0.1.1` or the [Claude Code Templates guide](https://www.aitmpl.com/component/skills/development/first-node-csv-worker)?** That version has no `app.mjs`. In the original `first-export/`, run `node worker.mjs status november` with your ID. Stop on error or if the ID or month differs. Skip setup and `work-next`.
 
-A pending request runs the calculation in `worker.mjs` at pickup. Confirm the original code and inputs before you [finish and save by ID](https://github.com/primitivesystemsdev/examples/blob/bb4b34d0b126481471ec6afc87b2fccff9a827e9/docs/first-worker.md#save-a-csv-from-an-older-starter). If you have this checkout, use the absolute path to [save-csv.mjs](first-export/save-csv.mjs) for that guide’s `SAVE_CSV` and check its digest there. [Try an edited report separately](REPORT-TRIAL.md) while earlier requests wait.
+A pending request runs the calculation in `worker.mjs` at pickup. Confirm the original code and inputs before you [finish and save by ID](https://github.com/primitivesystemsdev/examples/blob/219d7033192cf11724c66d462c5f2736e95e4fc5/docs/first-worker.md#save-a-csv-from-an-older-starter). For `SAVE_CSV`, use the helper pinned in that guide and verify its SHA-256 there. This checkout’s helper has a different digest. If the save reply went missing, use `--check` with the original filename before saving again. [Try an edited report separately](REPORT-TRIAL.md) while earlier requests wait.
 
 **Used the [local preview](#save-a-request-from-a-page)?** Reopen that same app and choose **Check request**. The terminal example below uses a separate queue.
 
