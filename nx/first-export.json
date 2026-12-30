@@ -31,7 +31,7 @@
       "dependsOn": [],
       "options": {
         "cwd": "first-export",
-        "command": "node worker.mjs status demo-november",
+        "command": "node demo.mjs --status",
         "forwardAllArgs": false
       }
     },

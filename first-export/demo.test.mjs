@@ -23,13 +23,17 @@ test("a restart finishes only the saved demo and verifies the actual CSV", (t) =
   const worker = (...args) => call(folder, 0, "worker.mjs", ...args);
 
   demo(1, "--finish");
+  demo(1, "--status");
   demo(2, "--unknown");
   assert.deepEqual(readdirSync(folder).sort(), ["demo.mjs", "worker.mjs"]);
   worker("request", "earlier", "2026-10");
-  assert.equal(demo(0, "--request-only").status, "pending");
+  const pending = demo(0, "--request-only");
+  assert.equal(pending.status, "pending");
+  assert.deepEqual(demo(0, "--status"), pending);
   const receipt = demo(0, "--finish");
   assert.equal(receipt.rows, 100_000);
   assert.equal(receipt.status, "succeeded");
+  assert.deepEqual(demo(0, "--status"), receipt);
   assert.deepEqual(demo(0), receipt);
   assert.equal(worker("status", "earlier").status, "pending");
   assert.deepEqual(readdirSync(root), ["first-export"]);
@@ -41,4 +45,24 @@ test("a restart finishes only the saved demo and verifies the actual CSV", (t) =
     db.close();
   }
   demo(1, "--finish");
+});
+
+test("the portable November status command refuses the right ID saved for December", t => {
+  const folder = mkdtempSync(join(tmpdir(), "other-month-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  for (const file of ["worker.mjs", "demo.mjs"]) {
+    copyFileSync(new URL(file, import.meta.url), join(folder, file));
+  }
+  const run = (...args) => spawnSync(process.execPath, args, {
+    cwd: folder, encoding: "utf8", timeout: 20_000,
+  });
+  const saved = run("worker.mjs", "request", "demo-november", "2026-12");
+  assert.equal(saved.status, 0, saved.stderr);
+  const status = run("demo.mjs", "--status");
+  assert.equal(status.status, 1);
+  assert.equal(status.stdout, "");
+  assert.match(status.stderr, /Could not confirm the November demo/);
+  const after = run("worker.mjs", "status", "demo-november");
+  assert.equal(after.status, 0, after.stderr);
+  assert.deepEqual(JSON.parse(after.stdout), JSON.parse(saved.stdout));
 });

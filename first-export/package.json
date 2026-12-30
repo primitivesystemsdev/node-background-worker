@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node --test worker.test.mjs save-csv.test.mjs",
     "csv:request": "node demo.mjs --request-only",
-    "csv:status": "node worker.mjs status demo-november",
+    "csv:status": "node demo.mjs --status",
     "csv:finish": "node demo.mjs --finish"
   }
 }

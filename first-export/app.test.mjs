@@ -163,6 +163,23 @@ test("an existing root database blocks pickup and new requests", t => {
   assert.equal(readdirSync(join(root, "first-export")).some(name => name.includes(".sqlite")), false);
 });
 
+test("the November demo status refuses two queues even when both match", t => {
+  const { root, run } = install(t);
+  const saved = reply(run("first-export/demo.mjs", "--request-only"));
+  const status = () => run("first-export/app.mjs", "status", "demo-november", "2026-11");
+  assert.deepEqual(reply(status()), saved);
+  const file = "first-export.sqlite";
+  const before = readFileSync(join(root, "first-export", file));
+  writeFileSync(join(root, file), before);
+  const ambiguous = status();
+  assert.equal(ambiguous.status, 1);
+  assert.equal(ambiguous.stdout, "");
+  assert.match(ambiguous.stderr, /app root/);
+  for (const dir of [root, join(root, "first-export")]) {
+    assert.deepEqual(readFileSync(join(dir, file)), before);
+  }
+});
+
 test("a restarted app serves a saved CSV only after the worker finishes", t => {
   const { root, run } = install(t);
   const get = (...args) => run("--input-type=module", "--eval", `
