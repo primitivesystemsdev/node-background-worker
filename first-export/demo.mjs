@@ -21,10 +21,11 @@ function worker(command) {
 
 function demo(mode) {
   // A resume must never create a replacement for a missing request.
-  const saved = worker(mode === "--finish" ? "status" : "request");
+  const read = mode === "--finish" || mode === "--status";
+  const saved = worker(read ? "status" : "request");
   assert.equal(saved.id, id);
   assert.equal(saved.month, month);
-  if (mode === "--request-only") return saved;
+  if (mode === "--request-only" || mode === "--status") return saved;
 
   const receipt = worker("work");
   assert.deepEqual(worker("status"), receipt);
@@ -42,8 +43,8 @@ function demo(mode) {
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  if (args.length > 1 || (args.length && !["--request-only", "--finish"].includes(args[0]))) {
-    console.error("Usage: node first-export/demo.mjs [--request-only | --finish]");
+  if (args.length > 1 || (args.length && !["--request-only", "--status", "--finish"].includes(args[0]))) {
+    console.error("Usage: node first-export/demo.mjs [--request-only | --status | --finish]");
     process.exitCode = 2;
   } else {
     try {

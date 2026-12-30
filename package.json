@@ -7,7 +7,7 @@
     "dev": "node first-export/preview/server.mjs",
     "preview:finish": "node first-export/preview/server.mjs --finish",
     "csv:request": "cd first-export && node demo.mjs --request-only",
-    "csv:status": "cd first-export && node worker.mjs status demo-november",
+    "csv:status": "node first-export/app.mjs status demo-november 2026-11",
     "csv:finish": "cd first-export && node demo.mjs --finish",
     "test": "node --test first-export/worker.test.mjs first-export/save-csv.test.mjs first-export/demo.test.mjs first-export/app.test.mjs inventory/stock.test.mjs"
   }

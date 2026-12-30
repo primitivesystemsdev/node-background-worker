@@ -99,7 +99,9 @@ To [count pending and completed requests](first-export/README.md#check-the-backl
 
 When every pending request is ready to run, [pick up the oldest one](first-export/README.md#find-a-request-after-the-app-stops) without knowing its ID.
 
-**Prefer npm?** [Try the demo in a pinned checkout](INSTALL.md) or run `npm run csv:request` in your copy. In a new terminal at the same root, run `npm run csv:status` and `npm run csv:finish`. These scripts use the demo ID `demo-november`.
+**Prefer npm?** [Try the pinned checkout](INSTALL.md) or use the root scripts in this copy. Only for a new demo, run `npm run csv:request` once.
+
+Already tried it? From the original root, run `npm run csv:status`. Expect `demo-november` for `2026-11`. Stop on error or mismatch. For `succeeded`, keep the receipt. Only run `npm run csv:finish` for a matching `pending` request with approval and no active worker.
 
 For an editable TypeScript example, [try a stock forecast or invoice worker](#test-your-own-function-without-draining-the-queue) with npm 11. On Node 26.15.1+ on 26.x, [run the local CLI in a separate empty folder](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/docs/first-worker.md#start-without-a-function).
 
