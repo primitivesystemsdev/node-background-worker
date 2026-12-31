@@ -5,6 +5,7 @@
   "engines": { "node": ">=24.24.0 <25" },
   "scripts": {
     "dev": "node first-export/preview/server.mjs",
+    "preview:status": "node first-export/preview/server.mjs --status",
     "preview:finish": "node first-export/preview/server.mjs --finish",
     "csv:request": "cd first-export && node demo.mjs --request-only",
     "csv:status": "node first-export/app.mjs status demo-november 2026-11",

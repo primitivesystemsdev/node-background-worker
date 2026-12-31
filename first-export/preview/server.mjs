@@ -33,8 +33,7 @@ async function receipt(command) {
 }
 
 // Read the original bytes. A missing or mismatched export must never start a worker.
-async function readPreviewCsv() {
-  const saved = await receipt("status");
+async function readPreviewCsv(saved) {
   if (saved.status !== "succeeded") throw Error("Export is pending");
   const csv = await worker("csv");
   if (csv.length !== saved.bytes || hash("sha256", csv) !== saved.sha256) {
@@ -44,10 +43,15 @@ async function readPreviewCsv() {
 }
 
 const args = process.argv.slice(2);
-if (args.length === 1 && args[0] === "--finish") {
+if (args.length === 1 && ["--finish", "--status"].includes(args[0])) {
   try {
     const saved = await receipt("status");
-    console.log(saved.status === "pending" ? await receipt("work") : saved);
+    if (args[0] === "--finish") {
+      console.log(saved.status === "pending" ? await receipt("work") : saved);
+    } else {
+      if (saved.status === "succeeded") await readPreviewCsv(saved);
+      console.log(JSON.stringify({ id, month, ...saved }));
+    }
   } catch {
     console.error("Cannot confirm this preview. Check the original project and saved request.");
     process.exitCode = 1;
@@ -72,7 +76,7 @@ if (args.length === 1 && args[0] === "--finish") {
     res.setHeader("Content-Type", "application/json");
     try {
       if (download) {
-        const csv = await readPreviewCsv();
+        const csv = await readPreviewCsv(await receipt("status"));
         res.writeHead(200, {
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": 'attachment; filename="november-2026.csv"',
