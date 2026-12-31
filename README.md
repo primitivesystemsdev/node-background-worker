@@ -578,6 +578,8 @@ Use Node 24.24+ on 24.x. Start a new export in a fresh private copy. Returning t
 
 Dyad copies local imports by default. For the worker step, use the **Path** shown in the app details. Each copy has its own queue.
 
+**Preview closed or reply missing?** Run `npm run preview:status` from that same app root with Node 24.24+ on 24.x. This checks `preview-november` for `2026-11` without starting the server or running a job. For `pending`, go to step 2. For `succeeded`, the saved CSV passed verification against its receipt. Go to step 3. On error, stop and check the original app folder. `csv:status` checks a different queue.
+
 1. For a new export, choose **Save request** once. The [HTTP route](first-export/preview/server.mjs) saves a synthetic November export and returns HTTP 202. If you lose the reply, choose **Check request** in this same project. It only reads.
 2. Only for a pending request with no worker running, run `npm run preview:finish` at the same app root in a separate terminal. You can stop the preview first.
 3. Reopen the preview and choose **Check request**. Expect 100,000 rows and 2,377,880 bytes. The server verifies the saved file against its receipt. The page shows the first three rows. Choose **Download CSV** to save a copy. Repeating the same request returns the original result.

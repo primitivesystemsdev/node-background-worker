@@ -20,6 +20,7 @@ test("the POST survives preview shutdown and only the terminal finishes it", asy
   const command = ["first-export/preview/server.mjs"];
   const options = { cwd: root, env: {}, timeout: 20_000 };
   const finish = () => spawnSync(process.execPath, [...command, "--finish"], options);
+  const check = () => spawnSync(process.execPath, [...command, "--status"], { ...options, encoding: "utf8" });
   async function preview(run) {
     const child = spawn(process.execPath, [...command, "--port", "0"], options);
     const closed = once(child, "close");
@@ -37,6 +38,7 @@ test("the POST survives preview shutdown and only the terminal finishes it", asy
     }
   }
 
+  assert.equal(check().status, 1);
   await preview(async (url, request, download) => {
     assert.equal((await fetch(url + "export.csv")).status, 404);
     assert.equal((await download()).status, 503);
@@ -49,13 +51,22 @@ test("the POST survives preview shutdown and only the terminal finishes it", asy
     assert.equal(response.headers.get("location"), "/export");
     await response.body.cancel(); // Keep no receipt from the POST.
   });
+  // Check from the app root after the preview has closed, before approving pickup.
+  const original = { id: "preview-november", month: "2026-11" };
+  const pending = check();
+  assert.equal(pending.status, 0);
+  assert.deepEqual(JSON.parse(pending.stdout), { ...original, status: "pending" });
   await preview(async (_, request, download) => {
     assert.equal((await download()).status, 503);
     assert.deepEqual(await (await request()).json(), { status: "pending" });
   });
   assert.equal(finish().status, 0);
+  const finished = check();
+  assert.equal(finished.status, 0);
+  const saved = { status: "succeeded", rows: 100_000, bytes: 2_377_880 };
+  const sha256 = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
+  assert.deepEqual(JSON.parse(finished.stdout), { ...original, ...saved, sha256 });
   await preview(async (_, request, download) => {
-    const saved = { status: "succeeded", rows: 100_000, bytes: 2_377_880 };
     assert.deepEqual(await (await request()).json(), saved);
     assert.deepEqual(await (await request("POST")).json(), saved);
     const file = await download();
@@ -64,13 +75,16 @@ test("the POST survives preview shutdown and only the terminal finishes it", asy
     assert.match(file.headers.get("content-type"), /^text\/csv/);
     const csv = Buffer.from(await file.arrayBuffer());
     assert.equal(csv.length, saved.bytes);
-    assert.equal(hash("sha256", csv), "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e");
+    assert.equal(hash("sha256", csv), sha256);
   });
   assert.ok(!existsSync(join(root, "first-export/first-export.sqlite")));
   const queue = new DatabaseSync(db);
   try {
     assert.equal(queue.prepare("SELECT count(*) AS n FROM exports").get().n, 1);
     queue.exec("UPDATE exports SET csv = 'x' || substr(csv, 2)");
+    const changed = check();
+    assert.equal(changed.status, 1);
+    assert.equal(changed.stdout, "");
     await preview(async (_, __, download) => {
       const file = await download();
       assert.equal(file.status, 503);
@@ -86,5 +100,6 @@ test("the POST survives preview shutdown and only the terminal finishes it", asy
     assert.equal(reply.status, 503);
     assert.deepEqual(await reply.json(), { status: "unknown" });
   });
+  assert.equal(check().status, 1);
   assert.notEqual(finish().status, 0);
 });
