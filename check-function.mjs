@@ -29,7 +29,7 @@ const volumeWorkers = new Map([
   ["67947a868936177e741ac80d643453e43fd6cc54c260ff18bd32ed8626b6234c", [arrayInputChecker]], // 0.59.0 and 0.60.0. Recovery points to the original worker folder.
   ["309aad96472344ea5bd124b3cad457e606953524bd96d59e849db4f35a4f1118", [arrayInputChecker]], // 0.61.0. Optional timing for temporary trials.
   ["91b0d3ef9c1e39852b391727897b45f067d2d9e05c3642c72449041973af288c",
-    ["3decef5e558b836e20d49673e6546b3bc97dc71a08bec0b5fc677c253eb546db"]], // 0.90.1
+    ["3decef5e558b836e20d49673e6546b3bc97dc71a08bec0b5fc677c253eb546db"]], // 0.90.1 and 0.91.0
 ]);
 const checkersByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", [originalChecker]], // 0.2.0
@@ -80,17 +80,24 @@ async function check() {
     }
     step = project
       ? `Check ${project}/ and its sample.json. For a fresh setup, see README.md.`
-      : "See “Test your own function” in README.md. Use sample.json and first-job/ from --init --from.";
+      : "See “Test your own function” in README.md. Run from the app folder containing first-job/.";
     const root = project ? join(process.cwd(), project) : process.cwd();
     const queue = join(root, "first-job");
     assert(lstatSync(root).isDirectory() && lstatSync(queue).isDirectory());
-    const input = read(join(root, "sample.json"));
+    if (!project) {
+      step = "Use a regular sample.json file up to 256 KiB beside first-job/. " +
+        "--init --from doesn't create it. For a new report see “Use your function” in README.md. " +
+        "If you already requested a job, stop and find the original input.";
+    }
+    const sample = join(root, "sample.json");
+    const input = read(sample);
+    step = "Check first-job/job.json in the original project.";
     const job = JSON.parse(read(join(queue, "job.json")));
 
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1, 0.6.0 through 0.61.0 and 0.90.1.";
+    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1, 0.6.0 through 0.61.0, 0.90.1 and 0.91.0.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);
@@ -113,6 +120,11 @@ async function check() {
       process.exitCode = 2;
       return;
     }
+    // The editor can save a new sample while the confirmation prompt is open.
+    step = "sample.json changed or is unavailable. Review the saved file and run the check again.";
+    assert(input.equals(read(sample)));
+
+    step = "Could not prepare the temporary test queue.";
     // A separate queue is bound to its folder name. Prepare only the disposable copy.
     if (separate) {
       mkdirSync(join(dir, "state"), { mode: 0o700 });

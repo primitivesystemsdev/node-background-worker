@@ -440,13 +440,21 @@ Both checks discard the test queue. To keep a result, [save a forecast in VS Cod
 
 Start in the package that owns your report, or in the template itself. Use Node 24.24+ on 24.x and npm 11. If `first-job/` exists, skip setup. To check a request you may have saved, [confirm its original ID](#save-and-resume-in-the-terminal) instead.
 
-Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, adjust the path and export and run setup once. npm downloads the CLI.
+Choose a pure export that plain Node can load. You supply one small synthetic input. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, adjust the path and export and run setup once. npm downloads the CLI.
 
 ```sh
 npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init --from './src/report.ts#buildReport'
 ```
 
-Skip the printed `demo-1` steps. Review `first-job/job.json`, your code and its imports. The function runs with your permissions. Use a trusted calculation without side effects.
+Skip the printed `demo-1` steps. Review `first-job/job.json`, `first-job/check-job-input.mjs`, your code and its imports. The function runs with your permissions. Use a trusted calculation without side effects.
+
+**Need a sample for a new report?** `--init --from` creates `first-job/` only. Skip this step if you have `sample.json` or might have saved a request. In Bash or Zsh, save one synthetic input beside `first-job/`. Match your function’s fields. If `buildReport({ orders })` totals each order’s `cents`, expect 2,075 cents from this sample.
+
+```sh
+printf '%s\n' '{"orders":[{"cents":1200},{"cents":875}]}' | node first-job/check-job-input.mjs --save sample.json
+```
+
+Expect `"saved":true`. This checks JSON and creates the file once. It doesn't call your function or queue a job. Stop on error. After a request, keep the exact file, including the final newline.
 
 **In an existing app**, leave the [checker](check-function.mjs) in the template checkout. If you cloned it as `csv-worker` beside your app, run this from the app directory. Adjust the script path if needed. `--here` uses the current folder’s `sample.json` and `first-job/`. Allow two minutes for a 90-second report.
 
@@ -458,7 +466,7 @@ node ../csv-worker/check-function.mjs --here --timeout-ms 120000
 
 Check the displayed path, export and digest before typing `yes`. Keep temporary `.worker-check-*` folders out of Git and app builds. The latency report’s `"p95Ms":260` describes the sample requests. [Time the function separately](#can-the-export-stay-in-the-request).
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1, 0.6.0 through 0.61.0 and 0.90.1. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1, 0.6.0 through 0.61.0, 0.90.1 and 0.91.0. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
 
 **Want the result after a restart?** The checker verifies replay and prints a `sample` receipt, then deletes its temporary queue. [Save and resume in the terminal](#save-and-resume-in-the-terminal) from the same app folder. If you already requested a job, go straight to confirmation with its original ID.
 
