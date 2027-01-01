@@ -18,6 +18,8 @@ Prefer an HTTP route? [Try the local preview](#save-a-request-from-a-page) in a 
 
 **Waiting on an export?** [Time the calculation before setup](#can-the-export-stay-in-the-request). [Test your own TypeScript report](#use-your-function) from your app without picking up saved requests.
 
+**Building a Shopify React Router app?** [Try the price worker ZIP](https://github.com/primitivesystemsdev/examples/releases/download/shopify-price-worker-v1/shopify-price-worker.zip) ([SHA-256](https://github.com/primitivesystemsdev/examples/releases/download/shopify-price-worker-v1/shopify-price-worker.zip.sha256)). Follow `START.md` to return HTTP 200 for a synthetic delivery before checking 1,048,576 offer combinations. No shop or npm install needed. [Reopen a saved delivery](https://github.com/primitivesystemsdev/examples/blob/shopify-price-worker-v1/examples/shopify-price-event/START.md#reopen-the-original-delivery) from the original folder.
+
 **No Git or npm?** [Download the CSV worker ZIP](https://github.com/primitivesystemsdev/node-background-worker/releases/tag/first-worker-v1.0.0) and [check the files](devcontainer-download/README.md). It includes the five steps below as terminal commands and manual VS Code tasks. Open `FIRST-WORKER.md` in the extracted folder.
 
 **Need the full repo?** [Download a pinned copy with Giget](INSTALL.md#download-the-starter-without-git) or clone with Git below. Use Node 24.24+ on 24.x. In Bash or Zsh, start in a private folder. Stop if `csv-worker` already exists.
