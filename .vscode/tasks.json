@@ -119,7 +119,7 @@
     },
     {
       "label": "Worker: Test your function with sample.json",
-      "detail": "Confirm the reviewed first-job export, run it in a fresh queue and print the saved result.",
+      "detail": "Run the reviewed export in a temporary queue. The result prints once and the queue is discarded.",
       "type": "process",
       "command": "node",
       "args": [

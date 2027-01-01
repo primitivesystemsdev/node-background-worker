@@ -438,12 +438,12 @@ Both checks discard the test queue. To keep a result, [save a forecast in VS Cod
 
 ### Use your function
 
-Start in the package that owns your report, or in the template itself. Use Node 24.24+ on 24.x and npm 11. If `first-job/` exists, skip setup. To check a request you may have saved, [confirm its original ID](#did-my-request-save) instead.
+Start in the package that owns your report, or in the template itself. Use Node 24.24+ on 24.x and npm 11. If `first-job/` exists, skip setup. To check a request you may have saved, [confirm its original ID](#save-and-resume-in-the-terminal) instead.
 
 Choose a pure export that plain Node can load and a small, synthetic `sample.json`. To try the latency report, copy [src/report.ts](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/src/report.ts) and [sample.json](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/own-function/sample.json) into those paths. For a new `first-job/` only, adjust the path and export and run setup once. npm downloads the CLI.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.59.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.90.1 --init --from './src/report.ts#buildReport'
 ```
 
 Skip the printed `demo-1` steps. Review `first-job/job.json`, your code and its imports. The function runs with your permissions. Use a trusted calculation without side effects.
@@ -458,7 +458,9 @@ node ../csv-worker/check-function.mjs --here --timeout-ms 120000
 
 Check the displayed path, export and digest before typing `yes`. Keep temporary `.worker-check-*` folders out of Git and app builds. The latency report’s `"p95Ms":260` describes the sample requests. [Time the function separately](#can-the-export-stay-in-the-request).
 
-Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1 and 0.6.0 through 0.61.0. It saves, runs and reopens a request in a temporary queue, verifies replay and prints the result. Existing requests stay put. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
+Keep `worker.mjs` and `check-job-input.mjs` together as generated. The checker accepts original pairs from 0.2.0, 0.2.1, 0.6.0 through 0.61.0 and 0.90.1. Keep the JSON input and output within 256 KiB each. The default is 30 seconds per step. `--timeout-ms` changes only the calculation limit (1–3,600,000 ms).
+
+**Want the result after a restart?** The checker verifies replay and prints a `sample` receipt, then deletes its temporary queue. [Save and resume in the terminal](#save-and-resume-in-the-terminal) from the same app folder. If you already requested a job, go straight to confirmation with its original ID.
 
 **Already using `--separate-state`?** Use the same task for `first-job/` in a writable checkout. After you confirm, the checker prepares a separate test queue in its temporary directory. It leaves `first-job/state/` alone. [Check the volume separately](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before starting the app.
 
@@ -480,7 +482,7 @@ After a timeout or lost reply, wait for the old process to stop, then read again
 
 For a forecast saved with `route-demo.mjs`, [read it in the original folder](#resume-a-forecast-in-vs-code). Skip the `demo-1` commands below.
 
-Work in the folder containing both `sample.json` and `first-job/`. That's `forecast-worker/`, `invoice-worker/` or the template root for your own function. Keep existing queues with their original files and dependencies on the same private disk. A different copy can match the same ID and input. If a nested worker fails, check the path in the error message. A command starting with `node first-job/worker.mjs status` reads the parent queue from the template root. Run it beside the original `sample.json`.
+For your own function or a terminal request, [check the original input](#save-and-resume-in-the-terminal). If a nested worker fails, run its suggested `node first-job/worker.mjs status` command beside the original `sample.json`. Running it from the template root can read a different queue.
 
 **Finish an invoice after closing VS Code.** With `invoice-worker/` from 0.26.0 through 0.61.0, review `report.mts`, `sample.json` and the files in `first-job/`. If `demo-1` is unused, open **Tasks: Run Task** and choose **Worker: Save invoice request demo-1** once. After `pending`, close VS Code. Reopen the same template folder and choose **Worker: Confirm invoice request demo-1**. Neither task runs the job.
 
@@ -495,9 +497,13 @@ For `succeeded`, run only `result-checked`. Expect `{"count":3,"total":250}` for
 
 **Already saved the invoice?** You can stop here. The remaining steps cover other jobs and earlier workers.
 
+#### Save and resume in the terminal
+
+Return to the original folder containing `sample.json` and `first-job/`. With `--here`, that's your app. Otherwise use the template root for your own function, `invoice-worker/` for invoices or `forecast-worker/` for forecasts. Keep the original code and dependencies on the same private disk. Another copy can match the same ID and input.
+
 From 0.26.0, a trailing `--input-file sample.json` can replace `< sample.json` in the commands below. It reads the same bytes from a regular file, relative to the current directory. Keep using `< sample.json` with older workers. Leave their files and any volume you chose as they are.
 
-**New trial only.** After review, save once if `demo-1` is unused. If you already tried to save, skip to confirmation. Substitute your original ID throughout.
+**Already tried to save?** Skip to `confirm` with your original ID throughout. For a new request only, review the code and save once with an unused ID.
 
 ```sh
 node first-job/worker.mjs request demo-1 < sample.json
@@ -509,16 +515,23 @@ Reopen the same folder in a new terminal. Even if the reply was lost, check the 
 node first-job/worker.mjs confirm demo-1 < sample.json
 ```
 
-Read the JSON before pickup. **A conflict exits with code 0.** On conflict or error, stop and check the original folder, disk, ID and file. Don't resubmit or regenerate the worker.
+Check the ID and read the JSON before pickup. **A conflict exits with code 0.** On conflict or error, stop and check the original folder, disk, ID and file. Don't resubmit or regenerate the worker.
 
-For `pending`, start work only with approval and no worker already running. From 0.20.0, both commands recheck the bytes. For `succeeded`, run only the second line.
+From 0.20.0, both commands below recheck the bytes. For `succeeded`, skip straight to `result-checked`.
+
+For `pending`, run once with approval and no worker active. Set the timeout again for pickup. This allows two minutes for a 90-second report on macOS or Linux with 0.21.0+. On 0.20.0 or other platforms, omit `--timeout-ms 120000`.
 
 ```sh
-node first-job/worker.mjs work-checked demo-1 < sample.json &&
-node first-job/worker.mjs result-checked demo-1 < sample.json
+node first-job/worker.mjs work-checked demo-1 --timeout-ms 120000 < sample.json
 ```
 
-For a 15-minute job on macOS or Linux with 0.21.0 or later, add `--timeout-ms 1200000` after `work-checked demo-1` for a 20-minute limit. After a timeout or lost reply, confirm again before retrying.
+For a 15-minute job on supported versions and platforms, use `--timeout-ms 1200000`. After a timeout or lost reply, wait for the old process to stop and confirm again. Stop on error or conflict.
+
+After `succeeded`, read the saved result from the same folder, even after restarting the app.
+
+```sh
+node first-job/worker.mjs result-checked demo-1 < sample.json
+```
 
 On 0.11.0 through 0.19.4, use `node first-job/worker.mjs work-next --id demo-1` for `pending` and `node first-job/worker.mjs result demo-1` for `succeeded`. These commands don't recheck the input.
 

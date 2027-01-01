@@ -28,6 +28,8 @@ const volumeWorkers = new Map([
   ["a12fbf928980dc762a9aabd44c609f0a73dd3e71c42fb05d9c39cb9aaaac267a", [arrayInputChecker]], // 0.54.0 through 0.58.1
   ["67947a868936177e741ac80d643453e43fd6cc54c260ff18bd32ed8626b6234c", [arrayInputChecker]], // 0.59.0 and 0.60.0. Recovery points to the original worker folder.
   ["309aad96472344ea5bd124b3cad457e606953524bd96d59e849db4f35a4f1118", [arrayInputChecker]], // 0.61.0. Optional timing for temporary trials.
+  ["91b0d3ef9c1e39852b391727897b45f067d2d9e05c3642c72449041973af288c",
+    ["3decef5e558b836e20d49673e6546b3bc97dc71a08bec0b5fc677c253eb546db"]], // 0.90.1
 ]);
 const checkersByWorker = new Map([
   ["7645ba0bd6fd4bc3be06be2979d5a6d5293ffb417e3d5e42a9b08d13657b0fed", [originalChecker]], // 0.2.0
@@ -49,6 +51,7 @@ async function confirm({ spec, sha256 }) {
   const lines = createInterface({ input: process.stdin, output: process.stderr });
   try {
     process.stderr.write(`Entry ${spec}\nSHA-256 ${sha256}\n`);
+    process.stderr.write("This check uses a temporary queue. The sample receipt won’t be saved in first-job/.\n");
     process.stderr.write("Run this code on sample.json with your permissions and print the result? Type yes to run. ");
     for await (const line of lines) return line === "yes";
     return false;
@@ -87,7 +90,7 @@ async function check() {
     // The worker resolves the entry from its parent. A sibling gives it the
     // same app code and a fresh database, even if the real queue has a backlog.
     dir = mkdtempSync(join(root, ".worker-check-"));
-    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1 and 0.6.0 through 0.61.0.";
+    step = "Use the unmodified worker and JSON checker from the same release. This check supports 0.2.0, 0.2.1, 0.6.0 through 0.61.0 and 0.90.1.";
     const worker = read(join(queue, "worker.mjs"));
     const checker = read(join(queue, "check-job-input.mjs"));
     const workerHash = hash("sha256", worker);
